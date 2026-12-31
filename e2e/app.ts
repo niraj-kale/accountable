@@ -152,8 +152,18 @@ export class App {
   /** Replaces the records with a fresh copy, without restarting anything. */
   async reset(records: Records): Promise<void> {
     const source = new DatabaseSync(await this.template(records))
+    // Node's backup doesn't wait while the app is still answering the last test's requests. It fails
+    // straight away, with SQLite's code for success.
+    const replaced = () =>
+      backup(source, this.database).then(
+        () => true,
+        (error: { errcode?: number }) => {
+          if (error.errcode === 0) return false
+          throw error
+        },
+      )
     try {
-      await backup(source, this.database)
+      await waitFor(replaced, 'the app to finish reading its database')
     } finally {
       source.close()
     }

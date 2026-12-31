@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs'
+import { connect } from 'node:net'
+import { networkInterfaces } from 'node:os'
 import { App, expect, Program, test, waitFor } from './app.ts'
 
 const SECTIONS = [
@@ -67,5 +69,23 @@ test('npm run dev starts with sample data, and a second copy says the port is ta
     await second?.stop()
     await first.stop()
     await own.stop()
+  }
+})
+
+test('other computers cannot reach it', async ({ app }) => {
+  const answers = (host: string, port: number) =>
+    new Promise<boolean>((done) => {
+      const socket = connect({ host, port, timeout: 2000 })
+      const end = (reached: boolean) => {
+        socket.destroy()
+        done(reached)
+      }
+      socket.once('connect', () => end(true)).once('error', () => end(false)).once('timeout', () => end(false))
+    })
+  // This computer's addresses on its networks, which are what another computer would use. Without a network there are none.
+  const addresses = Object.values(networkInterfaces()).flatMap((all) => all ?? []).filter((one) => !one.internal && one.family === 'IPv4')
+  for (const port of [app.apiPort, app.webPort]) {
+    expect(await answers('127.0.0.1', port)).toBe(true)
+    for (const { address } of addresses) expect(await answers(address, port), `${address}:${port}`).toBe(false)
   }
 })

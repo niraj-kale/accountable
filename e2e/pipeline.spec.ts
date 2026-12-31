@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { boardFigure, card, cards, column, drag, hold, message, money, names, openBoard, dialog } from './helpers.ts'
+import { boardFigure, card, cards, column, drag, hold, message, money, names, openBoard, openRecord, dialog } from './helpers.ts'
 
 test.beforeEach(({ page }) => openBoard(page))
 
@@ -143,4 +143,55 @@ test("each column's Add button opens the form at its stage, and the new deal goe
 
   await page.locator('main header').getByRole('button', { name: 'Add deal', exact: true }).click()
   await expect(dialog(page).getByRole('combobox', { name: 'Stage' })).toHaveValue('New')
+})
+
+test('the columns are in order, and each shows its own totals and its cards in full', async ({ page, app }) => {
+  type Deal = { id: number; name: string; stage: string; organization_name: string; value: number; probability: number; close_date: string }
+  const deals: Deal[] = await (await fetch(`${app.url}/api/deals`)).json()
+  const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
+  const stages = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'] as const
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(stages.map((stage) => new RegExp(`^${stage}`)))
+
+  for (const stage of stages) {
+    const mine = deals.filter((deal) => deal.stage === stage)
+    const value = mine.reduce((sum, deal) => sum + deal.value, 0)
+    const expected = Math.floor((mine.reduce((sum, deal) => sum + deal.value * deal.probability, 0) + 50) / 100)
+    const header = column(page, stage).locator('header')
+    await expect(header.getByRole('heading')).toHaveText(`${stage}${mine.length} deals`)
+    await expect(header.locator('p')).toHaveText([dollars(value), `${dollars(expected)} expected`])
+
+    const first = cards(page, stage).first()
+    const id = Number(await first.getAttribute('data-deal'))
+    const deal = mine.find((one) => one.id === id)!
+    await expect(first.getByTitle(deal.name, { exact: true })).toBeVisible()
+    await expect(first).toContainText(deal.organization_name)
+    await expect(first).toContainText(dollars(deal.value))
+    await expect(first).toContainText(`${deal.probability}%`)
+    const date = new Date(deal.close_date).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+    await expect(first.getByTitle(date)).toBeVisible()
+  }
+})
+
+test.describe('a deal that has been changed since it was won', () => {
+  test.use({ expectedErrors: /status of 409/ })
+
+  test('is left alone by Undo, which says why', async ({ page, app }) => {
+    const moved = card(page, 'Qualified', 'Meeting room screens')
+    const id = await moved.getAttribute('data-deal')
+    await drag(page, moved, 'Won', 0)
+    await expect(message(page)).toContainText('Meeting room screens won.')
+    // As if from another tab
+    const change = await fetch(`${app.url}/api/deals/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ close_date: '2026-10-14' }),
+    })
+    expect(change.status).toBe(200)
+
+    await message(page).getByRole('button', { name: 'Undo' }).click()
+    await expect(message(page).getByRole('alert')).toContainText("This deal has changed since, so the move wasn't undone.")
+    await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 14')
+    await openRecord(page, 'Contacts', 'Hugo Finch')
+    await expect(page.locator('main header')).toContainText('Customer')
+  })
 })

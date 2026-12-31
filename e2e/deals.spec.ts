@@ -89,3 +89,26 @@ test('a deal shows its organization and main contact, and can be deleted from it
   await openBoard(page)
   await expect(page.locator('[data-deal]').filter({ hasText: 'Annual renewal' })).toHaveCount(0)
 })
+
+test.describe('a deal added straight into Won', () => {
+  test.use({ expectedErrors: /status of 422/ })
+
+  test("can't close in the future, and makes its contact a customer", async ({ page }) => {
+    await openTable(page, 'Deals')
+    await page.getByRole('button', { name: 'Add deal' }).click()
+    await page.keyboard.type('Window blinds')
+    await choose(page, 'Main contact', 'hugo finch', /Hugo Finch/)
+    await dialog(page).getByRole('combobox', { name: 'Stage' }).selectOption('Won')
+    await expect(dialog(page).getByRole('textbox', { name: 'Probability of close' })).toHaveValue('100')
+    await typeDate(page, 'Close date', '12/31/2026')
+    await page.keyboard.press('Enter')
+    await expect(dialog(page)).toContainText("A won deal can't have a close date in the future.")
+    await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Window blinds')
+
+    await typeDate(page, 'Close date', '10/15/2026')
+    await page.keyboard.press('Enter')
+    await expect(message(page)).toContainText('Hugo Finch is now a customer.')
+    await openRecord(page, 'Contacts', 'Hugo Finch')
+    await expect(page.locator('main header')).toContainText('Customer')
+  })
+})

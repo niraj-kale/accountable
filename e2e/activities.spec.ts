@@ -150,3 +150,18 @@ test('text typed but not logged is not lost without asking', async ({ page }) =>
   await expect(page).toHaveURL('/contacts')
   await expect(question(page)).toHaveCount(0)
 })
+
+test('a follow-up is overdue in the timeline once its date has passed, until it is marked done', async ({ page }) => {
+  await openRecord(page, 'Contacts', 'Maria Lopez')
+  for (const [text, date] of [['Due today', '10/15/2026'], ['Due yesterday', '10/14/2026']] as const) {
+    await what(page).fill(text)
+    await typeDate(page, 'Follow-up date', date)
+    await page.getByRole('button', { name: 'Log call' }).click()
+    await expect(entry(page, text)).toBeVisible()
+  }
+  await expect(entry(page, 'Due today')).not.toContainText('Overdue')
+  await expect(entry(page, 'Due yesterday')).toContainText('Overdue')
+  await entry(page, 'Due yesterday').getByRole('checkbox').check()
+  await expect(entry(page, 'Due yesterday')).toContainText('Done')
+  await expect(entry(page, 'Due yesterday')).not.toContainText('Overdue')
+})

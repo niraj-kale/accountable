@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { join } from 'node:path'
 import { expect, root, test } from './app.ts'
 import { faintText } from './contrast.ts'
-import { dialog } from './helpers.ts'
+import { column, dialog, openBoard, openRecord, openTable, rows, type Stage } from './helpers.ts'
 
 const LISTS = ['/', '/organizations', '/contacts', '/deals', '/pipeline'] as const
 
@@ -36,6 +36,40 @@ test.describe('with the sample records', () => {
     await expect(dialog(page)).toContainText('Use whole dollars, without cents.')
     await page.waitForTimeout(300)
     expect(await faintText(page)).toEqual([])
+  })
+
+  test('each stage and status has its color from the spec on every screen', async ({ page }) => {
+    const [ink, white] = ['rgb(7, 59, 76)', 'rgb(255, 255, 255)']
+    // The exact color, then the label's background and text
+    const colors: Record<Stage, [string, string, string]> = {
+      New: ['rgb(6, 214, 160)', 'rgb(6, 214, 160)', ink],
+      Qualified: ['rgb(255, 193, 69)', 'rgb(255, 193, 69)', ink],
+      Proposal: ['rgb(247, 140, 107)', 'rgb(247, 140, 107)', ink],
+      Negotiation: ['rgb(17, 138, 178)', 'rgb(14, 116, 151)', white],
+      Won: [ink, ink, white],
+      Lost: ['rgb(205, 216, 219)', 'rgb(205, 216, 219)', ink],
+    }
+    const label = (place: number, name: string) =>
+      rows(page).locator(`td:nth-child(${place}) span`).getByText(name, { exact: true }).first()
+    const checkLabel = async (place: number, name: string, [, background, text]: [string, string, string]) => {
+      await expect(label(place, name), name).toHaveCSS('background-color', background)
+      await expect(label(place, name), name).toHaveCSS('color', text)
+    }
+    const stages = Object.keys(colors) as Stage[]
+
+    await openTable(page, 'Deals')
+    for (const stage of stages) await checkLabel(4, stage, colors[stage])
+    await openTable(page, 'Contacts')
+    await checkLabel(2, 'Lead', colors.New)
+    await checkLabel(2, 'Qualified', colors.Qualified)
+    await checkLabel(2, 'Customer', colors.Won)
+    await openBoard(page)
+    for (const stage of stages) await expect(column(page, stage).locator('header i'), stage).toHaveCSS('background-color', colors[stage][0])
+    await openRecord(page, 'Deals', 'Annual renewal')
+    for (const stage of stages) {
+      const button = page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: stage })
+      await expect(button.locator('span'), stage).toHaveCSS('background-color', colors[stage][0])
+    }
   })
 
   test('the three brand fonts are used', async ({ page }) => {

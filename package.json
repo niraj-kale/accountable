@@ -18,7 +18,7 @@
     "test:types": "npm run types --workspace frontend && tsc -p e2e",
     "test:web": "npm run test --workspace frontend",
     "test:api": "uv run --no-sync --directory backend python -m pytest",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts --forbid-only",
     "seed": "uv run --no-sync --directory backend python -m accountable seed",
     "clear": "uv run --no-sync --directory backend python -m accountable clear"
   },

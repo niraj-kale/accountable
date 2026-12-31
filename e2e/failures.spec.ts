@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { boardFigure, card, dialog, drag, message, money, openBoard, openRecord, openTable, row, search } from './helpers.ts'
+import { boardFigure, card, dialog, drag, message, money, openBoard, openRecord, openTable, panel, question, row, search } from './helpers.ts'
 
 const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
 
@@ -41,6 +41,62 @@ test.describe('when Accountable has stopped', () => {
     await expect(card(page, 'Negotiation', 'Site office setup')).toBeVisible()
     await page.reload()
     await expect(card(page, 'Negotiation', 'Site office setup')).toBeVisible()
+  })
+
+  test("a deal's stage goes back, and a deal that can't be deleted is still there", async ({ page, app }) => {
+    await openRecord(page, 'Deals', 'Meeting room screens')
+    const stage = (name: string) => page.getByRole('group', { name: 'Stage' }).getByRole('button', { name })
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    const yes = question(page).getByRole('button', { name: 'Delete deal' })
+    await expect(yes).toBeEnabled()
+    await app.stopApi()
+    try {
+      await yes.click()
+      await expect(question(page).getByRole('alert')).toHaveText(NOT_SAVED)
+      await question(page).getByRole('button', { name: 'Cancel' }).click()
+      await stage('Negotiation').click()
+      await expect(message(page).getByRole('alert')).toContainText(NOT_SAVED)
+      await expect(stage('Qualified')).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      await app.startApi()
+    }
+    await page.reload()
+    await expect(stage('Qualified')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('a call keeps its text, and a follow-up is not marked done', async ({ page, app }) => {
+    await openRecord(page, 'Contacts', 'Maria Lopez')
+    const what = page.getByRole('main').getByRole('textbox', { name: 'What happened' })
+    const followUp = panel(page, 'Timeline').getByRole('checkbox').first()
+    await expect(followUp).not.toBeChecked()
+    await app.stopApi()
+    try {
+      await followUp.click()
+      await expect(message(page).getByRole('alert')).toContainText(NOT_SAVED)
+      await expect(followUp).not.toBeChecked()
+      await what.fill('Agreed the new price')
+      await page.getByRole('button', { name: 'Log call' }).click()
+      await expect(page.getByRole('main').getByRole('alert')).toHaveText(NOT_SAVED)
+      await expect(what).toHaveValue('Agreed the new price')
+    } finally {
+      await app.startApi()
+    }
+    await page.getByRole('button', { name: 'Log call' }).click()
+    await expect(panel(page, 'Timeline').getByRole('listitem').first()).toContainText('Agreed the new price')
+  })
+
+  test('a follow-up marked done on the dashboard comes back', async ({ page, app }) => {
+    await page.goto('/')
+    const followUp = panel(page, 'Follow-ups').getByRole('listitem').filter({ hasText: 'Send the revised quote' })
+    await expect(followUp).toBeVisible()
+    await app.stopApi()
+    try {
+      await followUp.getByRole('checkbox').click()
+      await expect(message(page).getByRole('alert')).toContainText(NOT_SAVED)
+      await expect(followUp).toBeVisible()
+    } finally {
+      await app.startApi()
+    }
   })
 
   test('a page that cannot load says so and can be tried again', async ({ page, app }) => {

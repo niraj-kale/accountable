@@ -15,7 +15,7 @@ Install Node.js 24 or later and uv first, then run these in the project folder:
 
 - `npm run setup` installs everything. Run it once, with an internet connection
 - `npm run dev` starts Accountable at http://127.0.0.1:5173. Ctrl+C stops it
-- `npm test` runs all the tests. It needs Google Chrome and never touches your data
+- `npm test` runs all the tests, and fails if any of them fail. It needs Google Chrome and never touches your data
 - `npm run seed` replaces everything with the sample data
 - `npm run clear` removes everything
 

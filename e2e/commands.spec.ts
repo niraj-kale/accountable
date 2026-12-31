@@ -44,3 +44,19 @@ test('clear and seed work while the app is open, and each saves a copy first', a
   await expect(page.getByRole('status')).toHaveText('1 to 50 of 60')
   expect(readdirSync(app.copies).length).toBeGreaterThanOrEqual(2)
 })
+
+test('the records are replaced for the next test even if the app is still reading the old ones', async ({ app }) => {
+  await app.reset('empty')
+  await app.reset('sample')
+  const reader = new DatabaseSync(app.database, { readOnly: true })
+  const count = () => reader.prepare('SELECT count(*) AS total FROM organizations').get()?.total
+  try {
+    reader.exec('BEGIN')
+    expect(count()).toBe(25)
+    const reset = app.reset('empty')
+    await Promise.all([reset, new Promise((next) => setTimeout(next, 200)).then(() => reader.exec('COMMIT'))])
+    expect(count()).toBe(0)
+  } finally {
+    reader.close()
+  }
+})
