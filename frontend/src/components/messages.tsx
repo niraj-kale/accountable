@@ -8,11 +8,17 @@ export function Messages() {
     <Toaster
       position="bottom-center"
       offset={24}
+      // Side by side rather than in a pile, so every Undo can be reached.
+      expand
+      visibleToasts={8}
       containerAriaLabel="Messages"
       toastOptions={{ unstyled: true, className: 'flex w-full justify-center' }}
     />
   )
 }
+
+/** The messages that can still be undone, oldest first. */
+let undoable: (string | number)[] = []
 
 interface MessageProps {
   id: string | number
@@ -22,7 +28,19 @@ interface MessageProps {
 }
 
 function Message({ id, text, problem = false, onUndo }: MessageProps) {
+  const canUndo = onUndo !== undefined
+  useEffect(() => {
+    if (!canUndo) return
+    undoable.push(id)
+    return () => {
+      undoable = undoable.filter((other) => other !== id)
+    }
+  }, [id, canUndo])
+
   const undo = () => {
+    // A message takes a moment to leave, and could be pressed again.
+    if (!undoable.includes(id)) return
+    undoable = undoable.filter((other) => other !== id)
     toast.dismiss(id)
     onUndo?.()
   }
@@ -33,6 +51,8 @@ function Message({ id, text, problem = false, onUndo }: MessageProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.matches('input, textarea, select')
       if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey) || event.shiftKey || typing) return
+      // Only the latest message answers, and only once for each press.
+      if (event.defaultPrevented || undoable.at(-1) !== id) return
       event.preventDefault()
       undo()
     }
@@ -79,7 +99,7 @@ export function sayProblem(text: string): void {
   toast.custom((id) => <Message id={id} text={text} problem />, { duration: 10_000 })
 }
 
-/** Offers Undo for 10 seconds. A newer one takes its place, so Ctrl+Z always undoes the latest. */
+/** Offers Undo for 10 seconds, whatever else appears. Ctrl+Z undoes the latest first. */
 export function sayWithUndo(text: string, onUndo: () => void): void {
-  toast.custom((id) => <Message id={id} text={text} onUndo={onUndo} />, { id: 'undo', duration: UNDO_FOR })
+  toast.custom((id) => <Message id={id} text={text} onUndo={onUndo} />, { duration: UNDO_FOR })
 }

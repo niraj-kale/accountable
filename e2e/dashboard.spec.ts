@@ -46,6 +46,15 @@ test('every figure and panel is there', async ({ page }) => {
   await expect(panel(page, 'Recent activity').getByRole('listitem')).toHaveCount(10)
 })
 
+test('dates are written in full', async ({ page }) => {
+  await open(page)
+  for (const name of ['Follow-ups', 'Recent activity']) {
+    const dates = await panel(page, name).locator('time').allInnerTexts()
+    expect(dates.length).toBeGreaterThan(0)
+    for (const date of dates) expect(date).toMatch(/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)
+  }
+})
+
 test('charts show exact figures on hover and by keyboard', async ({ page }) => {
   await open(page)
   for (const [name, expected] of [['Revenue won by month', '$53,000'], ['Deals won by month', '2 deals won']] as const) {

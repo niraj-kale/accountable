@@ -70,7 +70,7 @@ test('winning a deal closes it today and makes its contact a customer, and Undo 
   await drag(page, card(page, 'Qualified', 'Meeting room screens'), 'Won', 1)
   await expect(message(page)).toContainText('Meeting room screens won. Hugo Finch is now a customer.')
   await expect(card(page, 'Won', 'Meeting room screens')).toContainText('100%')
-  await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 15')
+  await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 15, 2026')
   expect(await deal()).toMatchObject({ stage: 'Won', probability: 100, close_date: '2026-10-15' })
 
   const undo = message(page).getByRole('button', { name: 'Undo' })
@@ -168,7 +168,23 @@ test('the columns are in order, and each shows its own totals and its cards in f
     await expect(first).toContainText(dollars(deal.value))
     await expect(first).toContainText(`${deal.probability}%`)
     const date = new Date(deal.close_date).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
-    await expect(first.getByTitle(date)).toBeVisible()
+    await expect(first.getByText(date, { exact: true })).toBeVisible()
+  }
+})
+
+test('six-figure amounts and full dates fit on a card at 1280 pixels wide', async ({ page, app }) => {
+  const deals: { id: number; name: string }[] = await (await fetch(`${app.url}/api/deals`)).json()
+  const late = deals.find((deal) => deal.name === 'Fleet tracking')!
+  const change = await fetch(`${app.url}/api/deals/${late.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: 999_999, close_date: '2026-10-13' }),
+  })
+  expect(change.status).toBe(200)
+  await page.reload()
+  await expect(card(page, 'Negotiation', 'Fleet tracking')).toContainText('$999,999Oct 13, 2026')
+  for (const figure of await page.locator('[data-deal] .figures, [data-deal] .figures *').all()) {
+    expect(await figure.evaluate((element) => element.scrollWidth <= element.clientWidth), await figure.innerText()).toBe(true)
   }
 })
 
@@ -190,7 +206,7 @@ test.describe('a deal that has been changed since it was won', () => {
 
     await message(page).getByRole('button', { name: 'Undo' }).click()
     await expect(message(page).getByRole('alert')).toContainText("This deal has changed since, so the move wasn't undone.")
-    await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 14')
+    await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 14, 2026')
     await openRecord(page, 'Contacts', 'Hugo Finch')
     await expect(page.locator('main header')).toContainText('Customer')
   })

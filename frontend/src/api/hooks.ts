@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { request } from './client'
 import type {
   Contact,
@@ -20,7 +20,32 @@ function useLoad<T>(...key: (string | number)[]) {
   return useQuery({ queryKey: key, queryFn: () => request<T>('GET', `/${key.join('/')}`) })
 }
 
-export const useMetaQuery = () => useLoad<Meta>('meta')
+const MINUTE = 60_000
+
+/**
+ * Today's date and the stages. Query loads things again only when a hidden window comes back, so a
+ * window left in view overnight has to check the day for itself. When it's a new one, everything
+ * else is loaded again too, because what's late or overdue depends on it.
+ */
+export function useMetaQuery() {
+  const meta = useQuery({ queryKey: ['meta'], queryFn: () => request<Meta>('GET', '/meta'), refetchInterval: MINUTE })
+  const refresh = useRefresh()
+  const { refetch } = meta
+  const today = meta.data?.today
+  const shown = useRef(today)
+
+  useEffect(() => {
+    const check = () => void refetch()
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [refetch])
+
+  useEffect(() => {
+    if (shown.current !== undefined && shown.current !== today) void refresh()
+    shown.current = today
+  }, [today, refresh])
+  return meta
+}
 
 export const useOrganizations = () => useLoad<Organization[]>('organizations')
 export const useOrganization = (id: number) => useLoad<OrganizationPage>('organizations', id)

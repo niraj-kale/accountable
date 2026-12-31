@@ -2,13 +2,11 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Recent } from '../../api/types'
 import { Panel } from '../../components/Panel'
-import { useMeta } from '../../components/Shell'
-import { formatDate, relativeDay } from '../../lib/format'
+import { formatDate } from '../../lib/format'
 import { ACTIVITY_ICONS } from '../activities/icons'
 import { about, pathTo } from './about'
 
 export function RecentActivity({ entries }: { entries: Recent[] }) {
-  const { today } = useMeta()
   return (
     <Panel title="Recent activity" className="flex-1">
       {entries.length === 0 && (
@@ -33,8 +31,8 @@ export function RecentActivity({ entries }: { entries: Recent[] }) {
                   {about(entry)}
                 </Link>
               </div>
-              <time dateTime={entry.on} title={formatDate(entry.on)} className="figures pt-0.5 text-small text-quiet">
-                {relativeDay(entry.on, today)}
+              <time dateTime={entry.on} className="figures pt-0.5 text-small text-quiet">
+                {formatDate(entry.on)}
               </time>
             </li>
           )

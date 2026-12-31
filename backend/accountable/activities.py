@@ -9,7 +9,7 @@ from . import rules
 from .db import Db
 from .errors import invalid, not_found
 from .links import must_exist
-from .schemas import ActivityChanges, Entry, NewActivity
+from .schemas import ActivityChanges, Entry, NewActivity, RecordId
 from .tables import activities, contacts, deals
 from .timeline import activity_entries
 
@@ -43,7 +43,7 @@ def log_activity(body: NewActivity, db: Db) -> Entry:
 
 
 @router.patch("/{activity_id}")
-def edit_activity(activity_id: int, body: ActivityChanges, db: Db) -> Entry:
+def edit_activity(activity_id: RecordId, body: ActivityChanges, db: Db) -> Entry:
     today = rules.today()
     changes = body.model_dump(exclude_unset=True)
     if "happened_on" in changes:
@@ -53,13 +53,16 @@ def edit_activity(activity_id: int, body: ActivityChanges, db: Db) -> Entry:
         # Without a date there's nothing to do next, and nothing to mark done.
         if changes.get("follow_up_on", before.follow_up_on) is None:
             changes |= {"next_step": None, "done": False}
+        elif changes.get("follow_up_on", before.follow_up_on) != before.follow_up_on:
+            # A new date is something new to do, even if the last one was done.
+            changes.setdefault("done", False)
         if changes:
             conn.execute(update(activities).where(activities.c.id == activity_id).values(changes))
         return _entry(conn, activity_id, today)
 
 
 @router.delete("/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, db: Db) -> None:
+def delete_activity(activity_id: RecordId, db: Db) -> None:
     with db.write() as conn:
         if conn.execute(delete(activities).where(activities.c.id == activity_id)).rowcount == 0:
             raise not_found("activity")

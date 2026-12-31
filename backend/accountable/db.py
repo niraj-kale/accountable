@@ -11,6 +11,10 @@ from fastapi import Depends, Request
 from sqlalchemy import URL, Connection, create_engine, event
 
 
+# How many seconds to wait for another program that's using the database
+WAIT = 10
+
+
 class Database:
     def __init__(self, path: Path):
         self.path = path
@@ -18,7 +22,7 @@ class Database:
         # Without autocommit=False, Python's sqlite3 saves new tables even when the rest fails.
         self._engine = create_engine(
             URL.create("sqlite", database=str(path)),
-            connect_args={"autocommit": False, "timeout": 10},
+            connect_args={"autocommit": False, "timeout": WAIT},
         )
 
         @event.listens_for(self._engine, "connect")

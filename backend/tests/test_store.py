@@ -1,6 +1,7 @@
 import signal
 import socket
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from threading import Thread
@@ -188,6 +189,23 @@ def test_a_failure_partway_keeps_the_old_records(new_db, monkeypatch):
     monkeypatch.setattr(store, "insert_records", fail)
     with pytest.raises(RuntimeError):
         store.seed(new_db, TODAY)
+    assert counts(new_db) == before
+
+
+@pytest.mark.parametrize("command", ["seed", "clear"])
+def test_a_database_another_program_is_changing_is_left_alone(new_db, capsys, monkeypatch, command):
+    store.prepare(new_db, TODAY)
+    add_organization(new_db)
+    before = counts(new_db)
+    monkeypatch.setattr("accountable.db.WAIT", 0.1)
+    with closing(sqlite3.connect(new_db.path, isolation_level=None)) as other:
+        other.execute("begin immediate")
+        assert main([command]) == 1
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert "nothing was changed" in said.err
+    assert str(copies(new_db)[0]) in said.err
+    assert "Traceback" not in said.err
     assert counts(new_db) == before
 
 

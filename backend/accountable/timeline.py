@@ -9,7 +9,7 @@ from sqlalchemy import Connection, or_, select
 from . import rules
 from .db import Db
 from .links import must_exist
-from .schemas import Entry
+from .schemas import Entry, RecordId
 from .tables import activities, contacts, deals, stage_changes
 
 router = APIRouter()
@@ -75,7 +75,7 @@ def newest_first(logged: list[Logged]) -> list[Entry]:
 
 
 @router.get("/deals/{deal_id}/timeline")
-def deal_timeline(deal_id: int, db: Db) -> list[Entry]:
+def deal_timeline(deal_id: RecordId, db: Db) -> list[Entry]:
     with db.read() as conn:
         must_exist(conn, deals, deal_id, "deal")
         return newest_first(
@@ -85,7 +85,7 @@ def deal_timeline(deal_id: int, db: Db) -> list[Entry]:
 
 
 @router.get("/contacts/{contact_id}/timeline")
-def contact_timeline(contact_id: int, db: Db) -> list[Entry]:
+def contact_timeline(contact_id: RecordId, db: Db) -> list[Entry]:
     """Their own entries, and those of every deal where they're the main contact now."""
     with db.read() as conn:
         must_exist(conn, contacts, contact_id, "contact")

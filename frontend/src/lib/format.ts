@@ -10,9 +10,6 @@ const withOptions = (options: Intl.DateTimeFormatOptions) => {
   return (iso: string) => format.format(toUtc(iso))
 }
 
-const monthAndYear = withOptions({ month: 'short', year: 'numeric' })
-const monthAndDay = withOptions({ month: 'short', day: 'numeric' })
-
 /** Dec 31, 2026 */
 export const formatDate = withOptions({ month: 'short', day: 'numeric', year: 'numeric' })
 
@@ -20,22 +17,11 @@ export const formatDate = withOptions({ month: 'short', day: 'numeric', year: 'n
 export const formatMonth = withOptions({ month: 'short' })
 
 /** Dec 2026 */
-export const formatMonthAndYear = monthAndYear
+export const formatMonthAndYear = withOptions({ month: 'short', year: 'numeric' })
 
 /** Thursday, Dec 31, 2026 */
 export function formatLongDate(iso: string): string {
   return `${withOptions({ weekday: 'long' })(iso)}, ${formatDate(iso)}`
-}
-
-/** Jan 29 where there's little room, or Jan 2025 when it's too far off for the month to be clear. */
-export function formatShortDate(iso: string, today: string): string {
-  const near = Math.abs(daysBetween(today, iso)) < 330
-  return near ? monthAndDay(iso) : monthAndYear(iso)
-}
-
-export function relativeDay(iso: string, today: string): string {
-  if (iso === today) return 'Today'
-  return daysBetween(iso, today) === 1 ? 'Yesterday' : formatShortDate(iso, today)
 }
 
 export function addDays(iso: string, days: number): string {

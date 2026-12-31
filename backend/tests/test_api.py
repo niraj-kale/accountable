@@ -103,3 +103,51 @@ def test_invalid_input_has_a_message_for_each_field(client, db):
         "message": "Check the highlighted fields.",
         "fields": {"stage": "Choose one from the list.", "before_id": "Enter a whole number."},
     }
+
+
+TOO_LARGE = 2**63  # one more than SQLite can hold
+
+
+@pytest.mark.parametrize("value", ["Infinity", "-Infinity", "NaN", "1e999"])
+def test_a_value_that_is_not_an_amount_is_refused(client, db, value):
+    body = f'{{"name": "Renewal", "stage": "New", "value": {value}}}'
+    reply = client.post("/api/deals", content=body, headers={"content-type": "application/json"})
+    assert reply.status_code == 422
+    assert reply.json()["fields"] == {"value": "Enter an amount, such as $48,000."}
+    assert rows(db, deals) == []
+
+
+@pytest.mark.parametrize(("path", "body", "field"), [
+    ("/deals", {"name": "Renewal", "stage": "New", "organization_id": TOO_LARGE}, "organization_id"),
+    ("/deals", {"name": "Renewal", "stage": "New", "main_contact_id": TOO_LARGE}, "main_contact_id"),
+    ("/contacts", {"name": "Maria Lopez", "organization_id": TOO_LARGE}, "organization_id"),
+    ("/activities", {"type": "Call", "description": "Spoke", "contact_id": TOO_LARGE}, "contact_id"),
+    ("/activities", {"type": "Call", "description": "Spoke", "deal_id": TOO_LARGE}, "deal_id"),
+    ("/deals/1/undo-move", {"stage_change_id": TOO_LARGE}, "stage_change_id"),
+    ("/deals/1/move", {"stage": "New", "before_id": TOO_LARGE}, "before_id"),
+])
+def test_a_record_number_too_large_for_the_database_is_refused(client, path, body, field):
+    reply = client.post(f"/api{path}", json=body)
+    assert reply.status_code == 422
+    assert list(reply.json()["fields"]) == [field]
+
+
+@pytest.mark.parametrize(("method", "path"), [
+    (method, path.replace("{id}", str(TOO_LARGE)))
+    for kind in ("organizations", "contacts", "deals")
+    for method, path in [
+        ("GET", f"/{kind}/{{id}}"),
+        ("PATCH", f"/{kind}/{{id}}"),
+        ("DELETE", f"/{kind}/{{id}}"),
+        ("GET", f"/{kind}/{{id}}/delete-preview"),
+    ]
+] + [
+    ("GET", f"/contacts/{TOO_LARGE}/timeline"),
+    ("GET", f"/deals/{TOO_LARGE}/timeline"),
+    ("PATCH", f"/activities/{TOO_LARGE}"),
+    ("DELETE", f"/activities/{TOO_LARGE}"),
+])
+def test_so_is_one_in_an_address(db, method, path):
+    with TestClient(create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+        reply = client.request(method, f"/api{path}", json={} if method == "PATCH" else None)
+    assert reply.status_code == 422

@@ -3,12 +3,13 @@
 Messages here are shown beside the field on screen, so they're written for the person typing.
 """
 
+import math
 import re
 from datetime import date
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 
 from .rules import ACTIVITY_TYPES, FOLLOW_UP_GROUPS, STAGE_NAMES, STATUSES
@@ -64,7 +65,9 @@ def _website(value: str | None) -> str | None:
 def _value(value: Any) -> int | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, int | float):
+    # Python reads Infinity and NaN in JSON as numbers.
+    endless = isinstance(value, float) and not math.isfinite(value)
+    if isinstance(value, bool) or not isinstance(value, int | float) or endless:
         raise plain("Enter an amount, such as $48,000.")
     if value != int(value):
         raise plain("Use whole dollars, without cents.")
@@ -100,6 +103,8 @@ Status = Literal[STATUSES]
 ActivityType = Literal[ACTIVITY_TYPES]
 FollowUpGroup = Literal[FOLLOW_UP_GROUPS]
 
+# The largest number SQLite can hold. Anything bigger is an error there, not a record that's missing.
+RecordId = Annotated[int, Field(ge=0, le=2**63 - 1)]
 Name = Annotated[str, _text(NAME_LIMIT, needed="Enter a name.")]
 NewName = Annotated[str | None, _text(NAME_LIMIT)]
 Text = Annotated[str | None, _text(TEXT_LIMIT)]
@@ -155,8 +160,8 @@ class DealRow(Reply):
 
 
 class DealFields(BaseModel):
-    organization_id: int | None = None
-    main_contact_id: int | None = None
+    organization_id: RecordId | None = None
+    main_contact_id: RecordId | None = None
     # A name typed in the form for a record that doesn't exist yet
     new_organization: NewName = None
     new_main_contact: NewName = None
@@ -179,7 +184,7 @@ class DealChanges(DealFields):
 class MoveRequest(BaseModel):
     stage: StageName
     # The deal it goes just before, or nothing for the end of the column
-    before_id: int | None = None
+    before_id: RecordId | None = None
 
 
 class SavedDeal(Reply):
@@ -192,7 +197,7 @@ class SavedDeal(Reply):
 
 
 class UndoRequest(BaseModel):
-    stage_change_id: int
+    stage_change_id: RecordId
 
 
 # Contacts
@@ -218,7 +223,7 @@ class ContactFields(BaseModel):
     email: Text = None
     phone: Text = None
     job_title: Text = None
-    organization_id: int | None = None
+    organization_id: RecordId | None = None
     new_organization: NewName = None
     status: Status = "Lead"
 
@@ -293,8 +298,8 @@ class ActivityFields(BaseModel):
 
 class NewActivity(ActivityFields):
     type: ActivityType
-    contact_id: int | None = None
-    deal_id: int | None = None
+    contact_id: RecordId | None = None
+    deal_id: RecordId | None = None
     description: Description
     # Nothing means today
     happened_on: Day = None

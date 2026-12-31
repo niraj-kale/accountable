@@ -10,7 +10,7 @@ from .activities import count_open_follow_ups
 from .db import Db
 from .errors import invalid, not_found
 from .links import link_main_contact, link_organization
-from .schemas import DealChanges, DealRow, DeletePreview, MoveRequest, NewDeal, SavedDeal, UndoRequest
+from .schemas import DealChanges, DealRow, DeletePreview, MoveRequest, NewDeal, RecordId, SavedDeal, UndoRequest
 from .tables import activities, contacts, deals, organizations, stage_changes
 
 router = APIRouter(prefix="/deals")
@@ -82,13 +82,13 @@ def add_deal(body: NewDeal, db: Db) -> SavedDeal:
 
 
 @router.get("/{deal_id}")
-def open_deal(deal_id: int, db: Db) -> DealRow:
+def open_deal(deal_id: RecordId, db: Db) -> DealRow:
     with db.read() as conn:
         return deal_row(conn, deal_id, rules.today())
 
 
 @router.patch("/{deal_id}")
-def edit_deal(deal_id: int, body: DealChanges, db: Db) -> SavedDeal:
+def edit_deal(deal_id: RecordId, body: DealChanges, db: Db) -> SavedDeal:
     today = rules.today()
     changes = body.model_dump(exclude_unset=True)
     move = pipeline.Move()
@@ -143,7 +143,7 @@ def _check_closed_deal(stage: str, fields: dict, today: date) -> None:
 
 
 @router.get("/{deal_id}/delete-preview")
-def preview_delete(deal_id: int, db: Db) -> DeletePreview:
+def preview_delete(deal_id: RecordId, db: Db) -> DeletePreview:
     its_activities = activities.c.deal_id == deal_id
     with db.read() as conn:
         deal_row(conn, deal_id, rules.today())
@@ -153,14 +153,14 @@ def preview_delete(deal_id: int, db: Db) -> DeletePreview:
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, db: Db) -> None:
+def delete_deal(deal_id: RecordId, db: Db) -> None:
     with db.write() as conn:
         if not conn.execute(delete(deals).where(deals.c.id == deal_id)).rowcount:
             raise not_found("deal")
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveRequest, db: Db) -> SavedDeal:
+def move_deal(deal_id: RecordId, body: MoveRequest, db: Db) -> SavedDeal:
     today = rules.today()
     with db.write() as conn:
         move = pipeline.change_stage(conn, deal_id, body.stage, today, before_id=body.before_id)
@@ -169,7 +169,7 @@ def move_deal(deal_id: int, body: MoveRequest, db: Db) -> SavedDeal:
 
 
 @router.post("/{deal_id}/undo-move")
-def undo_move(deal_id: int, body: UndoRequest, db: Db) -> DealRow:
+def undo_move(deal_id: RecordId, body: UndoRequest, db: Db) -> DealRow:
     today = rules.today()
     with db.write() as conn:
         pipeline.undo_move(conn, deal_id, body.stage_change_id)

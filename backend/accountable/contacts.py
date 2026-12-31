@@ -9,7 +9,7 @@ from .db import Db
 from .deals import deal_rows
 from .errors import not_found
 from .links import link_organization
-from .schemas import ContactChanges, ContactPage, ContactRow, DeletePreview, NewContact
+from .schemas import ContactChanges, ContactPage, ContactRow, DeletePreview, NewContact, RecordId
 from .tables import activities, contacts, deals, organizations
 
 router = APIRouter(prefix="/contacts")
@@ -74,7 +74,7 @@ def add_contact(body: NewContact, db: Db) -> ContactRow:
 
 
 @router.get("/{contact_id}")
-def open_contact(contact_id: int, db: Db) -> ContactPage:
+def open_contact(contact_id: RecordId, db: Db) -> ContactPage:
     with db.read() as conn:
         return ContactPage(
             **contact_row(conn, contact_id).model_dump(),
@@ -83,7 +83,7 @@ def open_contact(contact_id: int, db: Db) -> ContactPage:
 
 
 @router.patch("/{contact_id}")
-def edit_contact(contact_id: int, body: ContactChanges, db: Db) -> ContactRow:
+def edit_contact(contact_id: RecordId, body: ContactChanges, db: Db) -> ContactRow:
     changes = body.model_dump(exclude_unset=True)
     with db.write() as conn:
         contact_row(conn, contact_id)
@@ -94,7 +94,7 @@ def edit_contact(contact_id: int, body: ContactChanges, db: Db) -> ContactRow:
 
 
 @router.get("/{contact_id}/delete-preview")
-def preview_delete(contact_id: int, db: Db) -> DeletePreview:
+def preview_delete(contact_id: RecordId, db: Db) -> DeletePreview:
     theirs = activities.c.contact_id == contact_id
     with db.read() as conn:
         contact_row(conn, contact_id)
@@ -106,7 +106,7 @@ def preview_delete(contact_id: int, db: Db) -> DeletePreview:
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, db: Db) -> None:
+def delete_contact(contact_id: RecordId, db: Db) -> None:
     with db.write() as conn:
         if not conn.execute(delete(contacts).where(contacts.c.id == contact_id)).rowcount:
             raise not_found("contact")

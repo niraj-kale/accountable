@@ -14,6 +14,7 @@ from .schemas import (
     OrganizationChanges,
     OrganizationPage,
     OrganizationRow,
+    RecordId,
 )
 from .tables import contacts, deals, organizations
 
@@ -79,7 +80,7 @@ def add_organization(body: NewOrganization, db: Db) -> OrganizationRow:
 
 
 @router.get("/{organization_id}")
-def open_organization(organization_id: int, db: Db) -> OrganizationPage:
+def open_organization(organization_id: RecordId, db: Db) -> OrganizationPage:
     with db.read() as conn:
         return OrganizationPage(
             **organization_row(conn, organization_id).model_dump(),
@@ -89,7 +90,7 @@ def open_organization(organization_id: int, db: Db) -> OrganizationPage:
 
 
 @router.patch("/{organization_id}")
-def edit_organization(organization_id: int, body: OrganizationChanges, db: Db) -> OrganizationRow:
+def edit_organization(organization_id: RecordId, body: OrganizationChanges, db: Db) -> OrganizationRow:
     changes = body.model_dump(exclude_unset=True)
     with db.write() as conn:
         organization_row(conn, organization_id)
@@ -99,14 +100,14 @@ def edit_organization(organization_id: int, body: OrganizationChanges, db: Db) -
 
 
 @router.get("/{organization_id}/delete-preview")
-def preview_delete(organization_id: int, db: Db) -> DeletePreview:
+def preview_delete(organization_id: RecordId, db: Db) -> DeletePreview:
     with db.read() as conn:
         organization = organization_row(conn, organization_id)
     return DeletePreview(contacts=organization.contact_count, deals=organization.deal_count)
 
 
 @router.delete("/{organization_id}", status_code=204)
-def delete_organization(organization_id: int, db: Db) -> None:
+def delete_organization(organization_id: RecordId, db: Db) -> None:
     with db.write() as conn:
         if not conn.execute(delete(organizations).where(organizations.c.id == organization_id)).rowcount:
             raise not_found("organization")

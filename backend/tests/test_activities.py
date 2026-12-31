@@ -117,6 +117,23 @@ def test_marking_done_and_not_done(client, db, contact_id):
     assert (open_again["done"], open_again["overdue"]) == (False, True)
 
 
+def test_a_new_date_for_a_follow_up_that_was_done_opens_it_again(client, db, contact_id):
+    id = add_activity(db, contact_id=contact_id, follow_up_on=DAY, next_step="Call back", done=True)
+    entry = client.patch(f"/api/activities/{id}", json={"follow_up_on": "2026-10-22"}).json()
+    assert (entry["follow_up_on"], entry["done"]) == ("2026-10-22", False)
+    assert [f["id"] for f in client.get("/api/dashboard").json()["follow_ups"]] == [id]
+
+
+@pytest.mark.parametrize("change", [
+    {"description": "Spoke again"},
+    {"follow_up_on": DAY.isoformat()},
+    {"follow_up_on": "2026-10-22", "done": True},
+])
+def test_other_edits_leave_a_follow_up_done(client, db, contact_id, change):
+    id = add_activity(db, contact_id=contact_id, follow_up_on=DAY, done=True)
+    assert client.patch(f"/api/activities/{id}", json=change).json()["done"] is True
+
+
 def test_deleting(client, db, contact_id):
     id = add_activity(db, contact_id=contact_id)
     other = add_activity(db, contact_id=contact_id)

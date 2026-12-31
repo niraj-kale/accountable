@@ -6,7 +6,7 @@ import type { FollowUp } from '../../api/types'
 import { sayProblem, sayWithUndo } from '../../components/messages'
 import { Panel } from '../../components/Panel'
 import { useMeta } from '../../components/Shell'
-import { daysBetween, formatDate, formatShortDate, plural } from '../../lib/format'
+import { daysBetween, formatDate, plural } from '../../lib/format'
 import { about, pathTo } from './about'
 
 const GROUPS = ['Overdue', 'Today', 'This week', 'Next week', 'Later'] as const
@@ -81,8 +81,8 @@ function Item({ followUp, onDone }: { followUp: FollowUp; onDone: () => void }) 
         </span>
       </div>
       <div className="pt-0.5 text-right text-small">
-        <time dateTime={on} title={formatDate(on)} className="figures">
-          {formatShortDate(on, today)}
+        <time dateTime={on} className="figures">
+          {formatDate(on)}
         </time>
         {group === 'Overdue' && <span className="block text-quiet">{plural(daysBetween(on, today), 'day')} late</span>}
       </div>

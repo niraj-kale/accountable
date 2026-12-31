@@ -115,13 +115,20 @@ def _replace(db: Database, today: date, records: Records | None) -> Path | None:
                 f"The database couldn't be copied, so nothing was changed. It's at {db.path}. ({error})"
             ) from error
     db.path.parent.mkdir(parents=True, exist_ok=True)
-    with db.write() as conn:
-        metadata.create_all(conn)
-        for table in reversed(metadata.sorted_tables):
-            conn.execute(delete(table))
-        if records:
-            insert_records(conn, records)
-        _mark_as_set_up(conn, today)
+    try:
+        with db.write() as conn:
+            metadata.create_all(conn)
+            for table in reversed(metadata.sorted_tables):
+                conn.execute(delete(table))
+            if records:
+                insert_records(conn, records)
+            _mark_as_set_up(conn, today)
+    except DatabaseError as error:
+        saved = f" A copy of your records was still saved at {copy}." if copy else ""
+        raise StoreError(
+            "The records couldn't be replaced, so nothing was changed. Close any other program that's using it, "
+            f"then try again. It's at {db.path}.{saved} ({error.orig})"
+        ) from error
     return copy
 
 
