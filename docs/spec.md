@@ -77,7 +77,7 @@ These were open concerns, now settled. The first and fourth add to what `docs/in
 - **PIPE-4** If a move can't be saved, the card and the totals go back and the app says why.
 - **PIPE-5** Each column has an Add button that opens the deal form at that stage. A new deal goes to the top of its column, and so does a deal whose stage was changed somewhere else.
 - **PIPE-6** All six columns fit side by side on a screen 1280 pixels wide. Each column scrolls on its own.
-- **PIPE-7** After a card is dropped into Won or Lost from another column, the message that appears has an Undo button for 10 seconds. Undo puts back the deal's stage, place, close date and probability and its main contact's status, and removes the timeline entry. If any of these has been changed again since the drop, nothing is undone and the app says why. One exception: a contact who has won another deal since the drop stays a customer, and the rest is undone.
+- **PIPE-7** After a card is dropped into Won or Lost from another column, the message that appears has an Undo button for 10 seconds. Undo puts back the deal's stage, place, close date and probability and its main contact's status, and removes the timeline entry. If any of these has been changed again since the drop, nothing is undone and the app says why. One exception: a contact who has won another deal since the drop stays a customer, and the rest is undone. If that win is undone too, their status goes back to what it was before the first.
 
 ### Activities and follow-ups
 

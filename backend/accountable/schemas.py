@@ -33,6 +33,10 @@ def _text(limit: int, needed: str | None = None) -> BeforeValidator:
         if value is not None and not isinstance(value, str):
             raise plain("Enter some text.")
         value = (value or "").strip() or None
+        try:
+            (value or "").encode()
+        except UnicodeEncodeError:  # half of an emoji, which the database can't save
+            raise plain("This has a character that can't be saved. Type it again.") from None
         if value is None and needed:
             raise plain(needed)
         if value and len(value) > limit:

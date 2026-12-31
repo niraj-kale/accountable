@@ -144,6 +144,48 @@ def test_undoing_a_second_win_leaves_the_first_ones_customer(client, db, deal_id
     assert row(db, contacts, contact_id)["status"] == "Customer"
 
 
+def win_several(client, db, contact_id, count) -> list[tuple[int, int]]:
+    """Wins that many deals with the same main contact. Returns each deal with its change of stage."""
+    cards = [add_deal(db, f"Deal {i}", main_contact_id=contact_id) for i in range(count)]
+    return [(card, move(client, card, "Won")["stage_change_id"]) for card in cards]
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0), (0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)])
+def test_undoing_every_win_puts_the_status_back_whatever_the_order(client, db, contact_id, order):
+    wins = win_several(client, db, contact_id, len(order))
+    for i, place in enumerate(order):
+        assert row(db, contacts, contact_id)["status"] == "Customer", f"{len(order) - i} still won"
+        assert undo(client, *wins[place]).status_code == 200
+    assert row(db, contacts, contact_id)["status"] == "Qualified"
+
+
+def test_undoing_every_win_puts_the_status_back_when_the_second_deal_is_newer_than_the_first_win(client, db, contact_id):
+    [first] = win_several(client, db, contact_id, 1)
+    [second] = win_several(client, db, contact_id, 1)
+    undo(client, *first)
+    undo(client, *second)
+    assert row(db, contacts, contact_id)["status"] == "Qualified"
+
+
+def test_undoing_every_win_keeps_a_status_set_by_hand_between_them(client, db, contact_id):
+    [first] = win_several(client, db, contact_id, 1)
+    with db.write() as conn:
+        conn.execute(update(contacts).values(status="Lead"))
+    [second] = win_several(client, db, contact_id, 1)
+    undo(client, *first)
+    undo(client, *second)
+    assert row(db, contacts, contact_id)["status"] == "Lead"
+
+
+def test_undoing_every_move_leaves_a_customer_who_also_has_a_deal_added_as_won(client, db, contact_id):
+    [first] = win_several(client, db, contact_id, 1)
+    add_deal(db, "Added as won", "Won", main_contact_id=contact_id, position=9.0)
+    [second] = win_several(client, db, contact_id, 1)
+    undo(client, *first)
+    undo(client, *second)
+    assert row(db, contacts, contact_id)["status"] == "Customer"
+
+
 def test_undo_finds_the_exact_place_after_its_column_is_renumbered(client, db, deal_id):
     moved = move(client, deal_id, "Won")
     last = rows(db, deals)[2]["id"]

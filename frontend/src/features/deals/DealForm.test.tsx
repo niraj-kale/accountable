@@ -102,6 +102,52 @@ it('choosing Won fills in today and 100%, and choosing an open stage again puts 
   expect(probability()).toHaveValue('25')
 })
 
+/** Opens a deal, chooses each stage in turn, then saves it under a new name. Returns what was sent. */
+async function saveAfter(deal: Partial<Deal>, stages: string[]) {
+  const user = await show({ deal: { ...DEAL, ...deal } })
+  for (const name of stages) await user.selectOptions(stage(), name)
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), ' 2027{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  return sent[0]!.body
+}
+
+const WON = { stage: 'Won', probability: 100, close_date: '2026-06-10' } as const
+
+it.each([
+  ['a won deal keeps the day it was won', WON, ['Lost', 'Won']],
+  ['a won deal keeps it after an open stage too', WON, ['New', 'Won']],
+  ['an open deal without a date still has none', { close_date: null }, ['Won', 'Proposal']],
+  ['a probability set by hand is kept', {}, ['Qualified', 'Proposal']],
+  ['a probability set by hand is kept after Won', {}, ['Won', 'Qualified', 'Lost', 'Proposal']],
+])('choosing another stage and then the first one again changes nothing: %s', async (_, deal, stages) => {
+  expect(await saveAfter(deal, stages)).toEqual({ name: 'Renewal 2027' })
+})
+
+it('a won deal opened again keeps its close date, even by way of Lost', async () => {
+  expect(await saveAfter(WON, ['Lost', 'New'])).toEqual({
+    name: 'Renewal 2027', stage: 'New', probability: 10, close_date: '2026-06-10',
+  })
+})
+
+it('what was typed before choosing another stage is put back with the first one', async () => {
+  const user = await show({ deal: DEAL })
+  await user.clear(probability())
+  await user.type(probability(), '70')
+  await user.selectOptions(stage(), 'Won')
+  await user.selectOptions(stage(), 'Proposal')
+  expect(probability()).toHaveValue('70')
+  expect(closeDate()).toBe('12/1/2026')
+})
+
+it.each([['New', ['Won', 'New']], ['Won', ['New']]] as const)(
+  "a new deal started in %s doesn't keep today as its close date once its stage is open",
+  async (first, stages) => {
+    const user = await show({ start: { stage: first } })
+    for (const name of stages) await user.selectOptions(stage(), name)
+    expect(closeDate()).toBe('mm/dd/yyyy')
+  },
+)
+
 it('an edit sends only what changed', async () => {
   const user = await show({ deal: DEAL })
   await user.type(screen.getByRole('textbox', { name: /^Name/ }), ' 2027{Enter}')

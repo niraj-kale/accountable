@@ -25,6 +25,22 @@ Nits:
 - [x] **A locked database gave a long technical error.** `npm run seed` and `npm run clear` now say in plain words that nothing was changed, and where the copy is (DATA-3)
 - [x] **Impossible numbers sent straight to the API gave a 500 error.** A value of `Infinity` and record numbers too large for the database now get a 422
 
+### Second review
+
+Another review of the same branch, also on December 31, 2026. The security pass found nothing. All six are fixed, and all but the unlisted package have new tests.
+
+Important:
+
+- [x] **Changing a deal's stage in the form and then changing it back saved the wrong values.** A won deal lost its real close date and took today's, which moved its revenue to this month. An open deal with no close date took today's, so it was late the next day. A probability set by hand went back to the usual one (DEAL-1). Choosing the first stage again now puts back what the form had, and today's date, filled in for Won or Lost, goes away if an open stage is chosen before saving
+- [x] **Ctrl+Z in a date field reversed a saved change.** Within 10 seconds of winning a deal or marking a follow-up done, pressing it while typing a date undid that instead, and nothing said so. Ctrl+Z now leaves saved changes alone while a form or a dialog is in use, and does nothing in a date. The message's Undo button still works
+
+Nits:
+
+- [x] **Undoing two wins, oldest first, left the contact a customer** with no deal won. Newest first worked (PIPE-7). Their status now goes back in either order, and the spec says so
+- [x] **Two unsaved forms on one page caused a warning in the browser's console.** Nothing was lost. Only the latest form asks now, and the other takes over once it's closed
+- [x] **A package was used without being listed.** `@internationalized/date` was only there because another package installs it. It's now in `frontend/package.json`, at the same version
+- [x] **A broken character sent to the API gave a 500 error.** Half of an emoji is one example. It now gets a 422, with a message beside the field
+
 ## Commands
 
 Install Node.js 24 or later and uv first, then run these in the project folder:

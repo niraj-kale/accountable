@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from accountable import pipeline, rules
 from accountable.main import create_app
-from accountable.tables import contacts, deals, stage_changes
+from accountable.tables import contacts, deals, organizations, stage_changes
 
 from .helpers import add_contact, add_deal, row, rows
 
@@ -103,6 +104,24 @@ def test_invalid_input_has_a_message_for_each_field(client, db):
         "message": "Check the highlighted fields.",
         "fields": {"stage": "Choose one from the list.", "before_id": "Enter a whole number."},
     }
+
+
+@pytest.mark.parametrize(("path", "body", "field"), [
+    ("/contacts", {"name": "Maria \ud83d"}, "name"),
+    ("/contacts", {"name": "Maria Lopez", "new_organization": "Harbor \ud83d"}, "new_organization"),
+    ("/organizations", {"name": "Harbor Foods", "notes": "\ud83d"}, "notes"),
+    ("/organizations", {"name": "Harbor Foods", "website": "harbor\ud83d.example"}, "website"),
+])
+def test_half_an_emoji_is_refused(client, db, path, body, field):
+    """Text cut in the wrong place can hold one. The database can't save it."""
+    reply = client.post(f"/api{path}", content=json.dumps(body), headers={"content-type": "application/json"})
+    assert reply.status_code == 422
+    assert reply.json()["fields"] == {field: "This has a character that can't be saved. Type it again."}
+    assert rows(db, contacts) == rows(db, organizations) == []
+
+
+def test_a_whole_emoji_is_saved(client):
+    assert client.post("/api/contacts", json={"name": "Maria \U0001f600"}).json()["name"] == "Maria \U0001f600"
 
 
 TOO_LARGE = 2**63  # one more than SQLite can hold

@@ -62,7 +62,7 @@ export function DealForm({ deal, start, onClose }: Props) {
       }}
       onClose={onClose}
     >
-      <Fields closeDate={defaults.close_date} />
+      <Fields start={defaults} isNew={!deal} />
     </FormDialog>
   )
 }
@@ -94,25 +94,29 @@ function startingValues({ stage, organization, main_contact }: Start, stages: St
   }
 }
 
-function Fields({ closeDate }: { closeDate: string | null }) {
+function Fields({ start, isNew }: { start: Values; isNew: boolean }) {
   const { stages, today } = useMeta()
   const { getValues, setValue, watch } = useFormContext<Values>()
   const contacts = useContacts().data ?? []
   const stage = watch('stage')
   const closed = !stages.find((s) => s.name === stage)!.open
-  // The date from before Won or Lost filled in today's, in case the stage is changed again
-  const dateWhileOpen = useRef(closed ? null : closeDate)
+  // What the form had at the stage it opened with, put back if that stage is chosen again
+  const atStart = useRef({ probability: start.probability, close_date: start.close_date })
+  // The date from before Won or Lost filled in today's. A new deal added there never had one.
+  const dateWhileOpen = useRef(isNew && closed ? null : start.close_date)
 
   const onStage = (name: string) => {
     const next = stages.find((s) => s.name === name)!
+    const [probability, close_date] = getValues(['probability', 'close_date'])
+    const leavingStart = stage === start.stage
+    if (leavingStart) atStart.current = { probability, close_date }
+    if (!closed || (leavingStart && !isNew)) dateWhileOpen.current = close_date
+
+    const back = next.name === start.stage ? atStart.current : null
     const filledIn = { shouldDirty: true, shouldValidate: true }
-    setValue('probability', String(next.probability), filledIn)
-    if (!next.open) {
-      if (!closed) dateWhileOpen.current = getValues('close_date')
-      setValue('close_date', today, filledIn)
-    } else if (closed && dateWhileOpen.current !== null) {
-      setValue('close_date', dateWhileOpen.current, filledIn)
-    }
+    setValue('probability', back?.probability ?? String(next.probability), filledIn)
+    if (!next.open) setValue('close_date', back?.close_date ?? today, filledIn)
+    else if (closed) setValue('close_date', dateWhileOpen.current, filledIn)
   }
 
   const onMainContact = (id: number) => {

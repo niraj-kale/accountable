@@ -151,6 +151,24 @@ test('text typed but not logged is not lost without asking', async ({ page }) =>
   await expect(question(page)).toHaveCount(0)
 })
 
+test('text in the log form and in an open edit are both kept when Back is pressed', async ({ page }) => {
+  await openRecord(page, 'Contacts', 'Maria Lopez')
+  await what(page).fill('Half a thought')
+  await page.getByRole('button', { name: /^Edit (call|note|email)$/ }).first().click()
+  const editing = dialog(page).getByRole('textbox', { name: 'What happened' })
+  await editing.fill('Half a change')
+  await page.goBack()
+  await expect(question(page)).toHaveCount(1)
+  await question(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(editing).toHaveValue('Half a change')
+
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await question(page).getByRole('button', { name: 'Leave without saving' }).click()
+  await page.goBack()
+  await question(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(what(page)).toHaveValue('Half a thought')
+})
+
 test('a follow-up is overdue in the timeline once its date has passed, until it is marked done', async ({ page }) => {
   await openRecord(page, 'Contacts', 'Maria Lopez')
   for (const [text, date] of [['Due today', '10/15/2026'], ['Due yesterday', '10/14/2026']] as const) {

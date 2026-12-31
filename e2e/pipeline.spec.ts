@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { boardFigure, card, cards, column, drag, hold, message, money, names, openBoard, openRecord, dialog } from './helpers.ts'
+import { boardFigure, card, cards, column, drag, hold, message, money, names, openBoard, openRecord, dialog, typeDate } from './helpers.ts'
 
 test.beforeEach(({ page }) => openBoard(page))
 
@@ -78,6 +78,20 @@ test('winning a deal closes it today and makes its contact a customer, and Undo 
   await undo.click()
   await expect.poll(() => names(page, 'Qualified')).toEqual(order)
   expect(await deal()).toEqual(before)
+})
+
+test('Ctrl+Z while typing a date in a form leaves the deal that was just won alone', async ({ page }) => {
+  await drag(page, card(page, 'Negotiation', 'Fleet tracking'), 'Won', 0)
+  await expect(message(page).getByRole('button', { name: 'Undo' })).toBeVisible()
+  await column(page, 'New').getByRole('button', { name: 'Add deal in New' }).click()
+  await page.keyboard.type('Rooftop sensors')
+  await typeDate(page, 'Close date', '12')
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.type('312026')
+  await page.keyboard.press('Enter')
+  await expect(card(page, 'New', 'Rooftop sensors')).toContainText('Dec 31, 2026')
+  await expect(card(page, 'Won', 'Fleet tracking')).toBeVisible()
+  await expect(cards(page, 'Negotiation').filter({ hasText: 'Fleet tracking' })).toHaveCount(0)
 })
 
 test('losing a deal can be undone, and an ordinary move has no message', async ({ page }) => {

@@ -17,6 +17,9 @@ export function Messages() {
   )
 }
 
+/** Where Ctrl+Z is about what's being typed or chosen, not the last change saved. A part of a date isn't an input. */
+const EDITING = 'input, textarea, select, form, [role=dialog], [role=alertdialog]'
+
 /** The messages that can still be undone, oldest first. */
 let undoable: (string | number)[] = []
 
@@ -49,8 +52,8 @@ function Message({ id, text, problem = false, onUndo }: MessageProps) {
   useEffect(() => {
     if (!onUndo) return
     const onKeyDown = (event: KeyboardEvent) => {
-      const typing = event.target instanceof HTMLElement && event.target.matches('input, textarea, select')
-      if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey) || event.shiftKey || typing) return
+      const editing = event.target instanceof Element && event.target.closest(EDITING) !== null
+      if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey) || event.shiftKey || editing) return
       // Only the latest message answers, and only once for each press.
       if (event.defaultPrevented || undoable.at(-1) !== id) return
       event.preventDefault()

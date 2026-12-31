@@ -7,7 +7,7 @@ transaction does, so a move is saved completely or not at all.
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import Connection, bindparam, delete, exists, func, insert, or_, select, update
+from sqlalchemy import Connection, bindparam, delete, exists, func, insert, select, update
 
 from .errors import changed, not_found
 from .rules import OPEN_STAGES, USUAL_PROBABILITY
@@ -92,10 +92,7 @@ def undo_move(conn: Connection, deal_id: int, stage_change_id: int) -> None:
         status = conn.scalar(select(contacts.c.status).where(contacts.c.id == move.contact_id))
         if status != "Customer":
             raise refusal
-        if not _has_won_since(conn, move):
-            conn.execute(
-                update(contacts).where(contacts.c.id == move.contact_id).values(status=move.prev_contact_status)
-            )
+        _put_status_back(conn, move)
     conn.execute(
         update(deals)
         .where(deals.c.id == deal_id)
@@ -191,17 +188,34 @@ def _renumber(conn: Connection, stage: str) -> None:
         )
 
 
-def _has_won_since(conn: Connection, move) -> bool:
-    moved_to_won = exists().where(
-        stage_changes.c.id > move.id,
-        stage_changes.c.to_stage == "Won",
-        stage_changes.c.contact_id == move.contact_id,
-        stage_changes.c.deal_id != move.deal_id,
-    )
+def _put_status_back(conn: Connection, move) -> None:
+    """Reverses what a win did to its main contact, unless they've won another deal since."""
+    was_moved_to_won = exists().where(stage_changes.c.deal_id == deals.c.id, stage_changes.c.to_stage == "Won")
     added_as_won = exists().where(
         deals.c.created_at > move.created_at,
         deals.c.stage == "Won",
         deals.c.main_contact_id == move.contact_id,
-        deals.c.id != move.deal_id,
+        ~was_moved_to_won,
     )
-    return bool(conn.scalar(select(or_(moved_to_won, added_as_won))))
+    if conn.scalar(select(added_as_won)):
+        return
+    next_win = conn.execute(
+        select(stage_changes.c.id, stage_changes.c.prev_contact_status)
+        .where(
+            stage_changes.c.id > move.id,
+            stage_changes.c.to_stage == "Won",
+            stage_changes.c.contact_id == move.contact_id,
+            stage_changes.c.deal_id != move.deal_id,
+        )
+        .order_by(stage_changes.c.id)
+        .limit(1)
+    ).one_or_none()
+    if next_win is None:
+        conn.execute(update(contacts).where(contacts.c.id == move.contact_id).values(status=move.prev_contact_status))
+    elif next_win.prev_contact_status == "Customer":
+        # They're a customer because of that win now. If it's undone too, this is what they go back to.
+        conn.execute(
+            update(stage_changes)
+            .where(stage_changes.c.id == next_win.id)
+            .values(prev_contact_status=move.prev_contact_status)
+        )

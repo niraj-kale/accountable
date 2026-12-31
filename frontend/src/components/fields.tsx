@@ -1,6 +1,6 @@
 import { parseDate } from '@internationalized/date'
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import {
   Button as AriaButton,
   Calendar,
@@ -178,6 +178,11 @@ interface DateProps extends FieldProps {
   hideLabel?: boolean
 }
 
+/** A date can't undo its own typing, so the browser would undo what was typed in another field instead. */
+function ignoreUndo(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') event.preventDefault()
+}
+
 /** Typed a part at a time or picked from a calendar. The value is text such as 2026-12-31, or null. */
 export function DateField({ name, label, className, hideLabel }: DateProps) {
   const id = useId()
@@ -211,6 +216,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
         </span>
         <Group
           ref={parts}
+          onKeyDownCapture={ignoreUndo}
           className={`${OUTLINE} flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
         >
           <DateInput className="figures mr-auto flex py-2" ref={(element) => field.ref({ focus: () => element?.querySelector<HTMLElement>('[role=spinbutton]')?.focus() })}>
