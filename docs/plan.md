@@ -103,78 +103,78 @@ Six phases. Each ends with an app that runs and `npm test` passing. The board co
 
 Ends with: the app starts with one command, shows its navigation, and its data can be reset, cleared and copied.
 
-- [ ] **Project files.** Create the root files, `frontend/` and `backend/`. These versions installed together and passed a type check on December 31, 2026: React 19.3.1, Vite 8.4.6, TypeScript 6.0.3, React Router 8.5.5, TanStack Query 5.109.0, Table 9.3.8 and Virtual 3.15.6, Recharts 3.11.3, `@hello-pangea/dnd` 18.0.1, React Aria Components 1.23.0, React Hook Form 7.94.0, Sonner 2.0.8, Lucide 1.98.0, Tailwind CSS 4.3.5, Vitest 5.1.2, Playwright Test 1.66.1, concurrently 10.1.0; FastAPI 0.170.8, Uvicorn 0.58.0, SQLAlchemy 2.1.10, Pydantic 2.14.4, pytest 9.2.0, httpx 0.29.0.
-- [ ] **Tables.** All six from the spec, with `ON DELETE` rules (REC-7), checks for stages, statuses, types, probability, value and one-of contact or deal, and indexes on every link and on stage with position. `deals.position` is a decimal number, and lower is higher on the board. `stage_changes` keeps `prev_probability`, `prev_close_date`, `prev_position`, `set_position`, `contact_id` and `prev_contact_status`.
-- [ ] **Database access.** `Database(path)` with `read()`, `write()` and `close()`.
-- [ ] **Rules.** `STAGES` in order, each with its name, probability and whether it's open; `is_late(stage, close_date, today)`; `is_overdue(follow_up_on, today)`; `expected_revenue(pairs)`, which returns `(sum of value × probability + 50) // 100`.
-- [ ] **Sample data.** `build_sample(today)` returns the same records every time for the same day, meeting DATA-4. No date that must be in the past falls after `today`, even on the 1st of a month. Lost deals have the stage change that lost them. Websites and emails use `.example`, and phone numbers use 555-01xx, so nothing points to a real business.
-- [ ] **First start, seed and clear.** `prepare(db, today)` creates the tables, the sample data and the `app_info` row in one transaction, only if that row is missing. `back_up(db)` uses SQLite's backup function, and adds `-2` to the name rather than replace a copy. `seed` and `clear` copy first, then replace everything in one transaction, so they're safe while the app is open. A database that can't be read, or was made by a different version, stops the command with its location and changes nothing.
-- [ ] **Serving.** `python -m accountable serve` checks its port, prepares the database and listens on `127.0.0.1`. `dev:api` adds `--reload`. Only the host names `127.0.0.1` and `localhost` are accepted, so another website can't reach the data (DATA-5). `GET /api/meta` returns `{today, stages}`.
-- [ ] **App shell.** Theme tokens from the spec's color table, bundled fonts, the narrow navigation from the mockup, a page for each section with its own title and address, and a "Page not found" page. Vite uses `strictPort`, `127.0.0.1` and a proxy for `/api`.
-- [ ] **Loading and saving.** `request(method, path, body)` throws `ApiError {status, message, fields}`. A reply that isn't JSON, or none at all, becomes the spec's "wasn't saved" message, or "Accountable isn't answering" when loading. Loading retries for about 3 seconds, which covers the backend starting after Vite. Saving never retries by itself.
-- [ ] **Browser test setup.** `app.ts` gives each worker its own ports, database, copies folder and Vite cache in a temporary folder. It offers `reset('sample' | 'empty' | 'big')`, `stopApi()`, `startApi()` and `restart()`, and stops every process it started. Four workers at most. Tests run on Thursday, October 15, 2026, set with `ACCOUNTABLE_TODAY`. Any browser console error fails the test unless the test expects it.
+- [x] **Project files.** Create the root files, `frontend/` and `backend/`. These versions installed together and passed a type check on December 31, 2026: React 19.3.1, Vite 8.4.6, TypeScript 6.0.3, React Router 8.5.5, TanStack Query 5.109.0, Table 9.3.8 and Virtual 3.15.6, Recharts 3.11.3, `@hello-pangea/dnd` 18.0.1, React Aria Components 1.23.0, React Hook Form 7.94.0, Sonner 2.0.8, Lucide 1.98.0, Tailwind CSS 4.3.5, Vitest 5.1.2, Playwright Test 1.66.1, concurrently 10.1.0; FastAPI 0.170.8, Uvicorn 0.58.0, SQLAlchemy 2.1.10, Pydantic 2.14.4, pytest 9.2.0, httpx 0.29.0.
+- [x] **Tables.** All six from the spec, with `ON DELETE` rules (REC-7), checks for stages, statuses, types, probability, value and one-of contact or deal, and indexes on every link and on stage with position. `deals.position` is a decimal number, and lower is higher on the board. `stage_changes` keeps `prev_probability`, `prev_close_date`, `prev_position`, `set_position`, `contact_id` and `prev_contact_status`.
+- [x] **Database access.** `Database(path)` with `read()`, `write()` and `close()`.
+- [x] **Rules.** `STAGES` in order, each with its name, probability and whether it's open; `is_late(stage, close_date, today)`; `is_overdue(follow_up_on, today)`; `expected_revenue(pairs)`, which returns `(sum of value × probability + 50) // 100`.
+- [x] **Sample data.** `build_sample(today)` returns the same records every time for the same day, meeting DATA-4. No date that must be in the past falls after `today`, even on the 1st of a month. Lost deals have the stage change that lost them. Websites and emails use `.example`, and phone numbers use 555-01xx, so nothing points to a real business.
+- [x] **First start, seed and clear.** `prepare(db, today)` creates the tables, the sample data and the `app_info` row in one transaction, only if that row is missing. `back_up(db)` uses SQLite's backup function, and adds `-2` to the name rather than replace a copy. `seed` and `clear` copy first, then replace everything in one transaction, so they're safe while the app is open. A database that can't be read, or was made by a different version, stops the command with its location and changes nothing.
+- [x] **Serving.** `python -m accountable serve` checks its port, prepares the database and listens on `127.0.0.1`. `dev:api` adds `--reload`. Only the host names `127.0.0.1` and `localhost` are accepted, so another website can't reach the data (DATA-5). `GET /api/meta` returns `{today, stages}`.
+- [x] **App shell.** Theme tokens from the spec's color table, bundled fonts, the narrow navigation from the mockup, a page for each section with its own title and address, and a "Page not found" page. Vite uses `strictPort`, `127.0.0.1` and a proxy for `/api`.
+- [x] **Loading and saving.** `request(method, path, body)` throws `ApiError {status, message, fields}`. A reply that isn't JSON, or none at all, becomes the spec's "wasn't saved" message, or "Accountable isn't answering" when loading. Loading retries for about 3 seconds, which covers the backend starting after Vite. Saving never retries by itself.
+- [x] **Browser test setup.** `app.ts` gives each worker its own ports, database, copies folder and Vite cache in a temporary folder. It offers `reset('sample' | 'empty' | 'big')`, `stopApi()`, `startApi()` and `restart()`, and stops every process it started. Four workers at most. Tests run on Thursday, October 15, 2026, set with `ACCOUNTABLE_TODAY`. Any browser console error fails the test unless the test expects it.
 
 ### Phase 2: Pipeline board
 
 Ends with: cards can be dragged anywhere, everything a move changes is saved together, and it's quick with 1,000 deals.
 
-- [ ] **Big database.** `big_data.py` makes 1,000 organizations, contacts and deals and 5,000 activities, with more than half of the deals in Won and Lost, as in real use.
-- [ ] **List of deals.** `GET /deals` returns rows of `{id, name, organization_id, organization_name, main_contact_id, main_contact_name, stage, value, probability, close_date, position, late}`. Every other endpoint that returns a deal uses the same row.
-- [ ] **Changing stage.** `change_stage(conn, deal_id, to_stage, today, before_id=None, at_top=False, probability=None, close_date=None)` in `pipeline.py` applies DEAL-1 to DEAL-6 and PIPE-5. A place is halfway between its two neighbors. If they're closer than 0.000001, the column is renumbered first.
-- [ ] **Move.** `POST /deals/{id}/move` takes `{stage, before_id}` and returns `{deal, stage_change_id, new_customer}`. A move within a column adds no timeline entry. If the card it should go before has left that column, it replies 409 and nothing moves.
-- [ ] **Undo.** `POST /deals/{id}/undo-move` takes `{stage_change_id}`. It refuses with 409 unless that is the deal's latest change, into Won or Lost, and the stage, place, close date, probability and contact status are still what the move set. If the contact has won another deal since, they stay a customer and the rest is undone.
-- [ ] **Board logic.** `applyMove(deals, move, stages, today)`, `columns(deals)` and `totals(deals)` in `board.ts`, with the same rules as the backend.
-- [ ] **Saving moves.** `useBoardMoves` keeps moves that aren't saved yet in React state, and shows the saved list with those moves applied. Query's own cache updates a moment later, which would make a dropped card flash back to its old place. Moves are sent one at a time, in order. A failed move is removed from the list, which puts the card and totals back (PIPE-4).
-- [ ] **Board.** Six columns from the mockup, each a virtual list from the start: `mode="virtual"`, `renderClone`, TanStack Virtual with at least 3 extra cards above and below, and an extra blank row while a card is over the column. The list on screen doesn't change while a card is being dragged, even if new data arrives.
-- [ ] **Cards.** The whole card is the handle. Space lifts it, arrows move it, and a click or Enter opens the deal. Spoken instructions are in the app's own words.
-- [ ] **Totals and messages.** Board and column figures (PIPE-3), and the won and lost messages with Undo for 10 seconds (PIPE-7).
-- [ ] **Measure it.** Run the board's speed tests from Proof with the big database. Don't start Phase 3 until they pass. If they don't, see the first risk.
+- [x] **Big database.** `big_data.py` makes 1,000 organizations, contacts and deals and 5,000 activities, with more than half of the deals in Won and Lost, as in real use.
+- [x] **List of deals.** `GET /deals` returns rows of `{id, name, organization_id, organization_name, main_contact_id, main_contact_name, stage, value, probability, close_date, position, late}`. Every other endpoint that returns a deal uses the same row.
+- [x] **Changing stage.** `change_stage(conn, deal_id, to_stage, today, before_id=None, at_top=False, probability=None, close_date=None)` in `pipeline.py` applies DEAL-1 to DEAL-6 and PIPE-5. A place is halfway between its two neighbors. If they're closer than 0.000001, the column is renumbered first.
+- [x] **Move.** `POST /deals/{id}/move` takes `{stage, before_id}` and returns `{deal, stage_change_id, new_customer}`. A move within a column adds no timeline entry. If the card it should go before has left that column, it replies 409 and nothing moves.
+- [x] **Undo.** `POST /deals/{id}/undo-move` takes `{stage_change_id}`. It refuses with 409 unless that is the deal's latest change, into Won or Lost, and the stage, place, close date, probability and contact status are still what the move set. If the contact has won another deal since, they stay a customer and the rest is undone.
+- [x] **Board logic.** `applyMove(deals, move, stages, today)`, `columns(deals)` and `totals(deals)` in `board.ts`, with the same rules as the backend.
+- [x] **Saving moves.** `useBoardMoves` keeps moves that aren't saved yet in React state, and shows the saved list with those moves applied. Query's own cache updates a moment later, which would make a dropped card flash back to its old place. Moves are sent one at a time, in order. A failed move is removed from the list, which puts the card and totals back (PIPE-4).
+- [x] **Board.** Six columns from the mockup, each a virtual list from the start: `mode="virtual"`, `renderClone`, TanStack Virtual with at least 3 extra cards above and below, and an extra blank row while a card is over the column. The list on screen doesn't change while a card is being dragged, even if new data arrives.
+- [x] **Cards.** The whole card is the handle. Space lifts it, arrows move it, and a click or Enter opens the deal. Spoken instructions are in the app's own words.
+- [x] **Totals and messages.** Board and column figures (PIPE-3), and the won and lost messages with Undo for 10 seconds (PIPE-7).
+- [x] **Measure it.** Run the board's speed tests from Proof with the big database. Don't start Phase 3 until they pass. If they don't, see the first risk.
 
 ### Phase 3: Organizations, contacts and deals
 
 Ends with: every record can be added, found, sorted, opened, edited and deleted.
 
-- [ ] **API.** The list, add, open, edit, delete and `delete-preview` endpoints for all three. Lists return each row with the counts and names its table shows. Opening an organization also returns its `contacts` and `deals`, and opening a contact returns their `deals`. Adding or editing a deal returns the same shape as a move, so forms can say who became a customer.
-- [ ] **Editing a deal.** When the stage changes, `deals.py` calls `change_stage`. A date or probability sent in the same request is kept. For Won and Lost, any probability except 100 or 0 is refused, and so is a missing or future close date (DEAL-3).
-- [ ] **Adding a name inside a form (REC-6).** Contacts and deals accept `new_organization`, and deals accept `new_main_contact`. The new record is created in the same transaction as the form, so cancelling leaves nothing behind. A contact added this way gets the deal's organization.
-- [ ] **Table.** One `DataTable` for all three: search, sorting, 50 rows to a page, Edit and Delete on each row, and its state in the page's address. Every word typed must be found somewhere in the searched columns, ignoring case and accents. Tables start sorted by name. Blank cells sort last both ways, and stages sort in pipeline order. Read the guidance that ships in `node_modules/@tanstack/react-table/skills/`, because version 9 differs from version 8.
-- [ ] **Forms.** `FormDialog` puts the cursor in the first field, saves on Enter, ignores a second press while saving, keeps what was typed if saving fails, and asks before losing changes, including on the browser's Back button. An edit sends only what changed, and always sends stage, probability and close date together when the stage changes.
-- [ ] **Amounts.** The value field accepts `48000`, `48,000` and `$48,000`, and explains why it refuses cents.
-- [ ] **Deleting.** `ConfirmDelete` shows the counts from `delete-preview` in the spec's wording, with "1 deal" and "2 deals" both right. Deleting from a record's own page returns to its table.
-- [ ] **Record pages.** Details, linked records and the buttons to add one already linked. A deal's page can change the stage directly. A record that no longer exists gets a page that says so.
-- [ ] **Board's Add buttons.** Each column opens the deal form at its stage (PIPE-5).
+- [x] **API.** The list, add, open, edit, delete and `delete-preview` endpoints for all three. Lists return each row with the counts and names its table shows. Opening an organization also returns its `contacts` and `deals`, and opening a contact returns their `deals`. Adding or editing a deal returns the same shape as a move, so forms can say who became a customer.
+- [x] **Editing a deal.** When the stage changes, `deals.py` calls `change_stage`. A date or probability sent in the same request is kept. For Won and Lost, any probability except 100 or 0 is refused, and so is a missing or future close date (DEAL-3).
+- [x] **Adding a name inside a form (REC-6).** Contacts and deals accept `new_organization`, and deals accept `new_main_contact`. The new record is created in the same transaction as the form, so cancelling leaves nothing behind. A contact added this way gets the deal's organization.
+- [x] **Table.** One `DataTable` for all three: search, sorting, 50 rows to a page, Edit and Delete on each row, and its state in the page's address. Every word typed must be found somewhere in the searched columns, ignoring case and accents. Tables start sorted by name. Blank cells sort last both ways, and stages sort in pipeline order. Read the guidance that ships in `node_modules/@tanstack/react-table/skills/`, because version 9 differs from version 8.
+- [x] **Forms.** `FormDialog` puts the cursor in the first field, saves on Enter, ignores a second press while saving, keeps what was typed if saving fails, and asks before losing changes, including on the browser's Back button. An edit sends only what changed, and always sends stage, probability and close date together when the stage changes.
+- [x] **Amounts.** The value field accepts `48000`, `48,000` and `$48,000`, and explains why it refuses cents.
+- [x] **Deleting.** `ConfirmDelete` shows the counts from `delete-preview` in the spec's wording, with "1 deal" and "2 deals" both right. Deleting from a record's own page returns to its table.
+- [x] **Record pages.** Details, linked records and the buttons to add one already linked. A deal's page can change the stage directly. A record that no longer exists gets a page that says so.
+- [x] **Board's Add buttons.** Each column opens the deal form at its stage (PIPE-5).
 
 ### Phase 4: Activities and follow-ups
 
 Ends with: a call and its follow-up can be logged in a few seconds, and every timeline is right.
 
-- [ ] **API.** Add, edit, mark done and delete activities. Removing a follow-up date also clears the next step and done. Timelines return `{kind, id, on, type, description, follow_up_on, next_step, done, overdue, from_stage, to_stage, deal_id, deal_name}`, newest first by date, then by when each was logged. `deal_name` is filled in only on a contact's timeline.
-- [ ] **Form.** Open at the top of each timeline, with Call, Note and Email as one-click choices. Tomorrow, In 3 days and Next week (7 days from today) set the date, and Next step appears once there is one. Leaving the page with text typed asks first.
-- [ ] **Timeline.** Entries, follow-ups with a box to mark them done, editing and deleting. Stage changes have neither.
-- [ ] **Last activity column** on the Contacts table: the latest note, call or email on the contact or on a deal where they're the main contact, leaving out stage changes.
+- [x] **API.** Add, edit, mark done and delete activities. Removing a follow-up date also clears the next step and done. Timelines return `{kind, id, on, type, description, follow_up_on, next_step, done, overdue, from_stage, to_stage, deal_id, deal_name}`, newest first by date, then by when each was logged. `deal_name` is filled in only on a contact's timeline.
+- [x] **Form.** Open at the top of each timeline, with Call, Note and Email as one-click choices. Tomorrow, In 3 days and Next week (7 days from today) set the date, and Next step appears once there is one. Leaving the page with text typed asks first.
+- [x] **Timeline.** Entries, follow-ups with a box to mark them done, editing and deleting. Stage changes have neither.
+- [x] **Last activity column** on the Contacts table: the latest note, call or email on the contact or on a deal where they're the main contact, leaving out stage changes.
 
 ### Phase 5: Dashboard
 
 Ends with: the Day sheet dashboard, with every figure matching the records.
 
-- [ ] **Figures.** `figures(deals, stage_changes, today)` in `dashboard.py` works from plain rows, with no queries inside it. Follow the spec's definitions exactly. Percentages round halves up. With nothing closed, the win rate is empty instead of 0%.
-- [ ] **Funnel.** As the spec defines it. A deal lost from Won counts up to Negotiation.
-- [ ] **Endpoint.** `GET /dashboard` returns the figures, 12 months, 4 open stages, 5 funnel stages, every open follow-up with its group, and the latest 10 entries. Weeks run Monday to Sunday.
-- [ ] **Layout.** The mockup's: the sentence in Instrument Serif, follow-ups and recent activity on the left, figures and charts on the right. The sentence has wording for one, for several, for only one of the two kinds, and for nothing late.
-- [ ] **Charts.** Load the dataviz skill first. Recharts for the line and bar charts, with exact figures on hover and by keyboard. The stage bars and funnel are plain HTML, as in the mockup. Each has its figures in a table for screen readers.
-- [ ] **Follow-ups.** Marking one done removes it and offers Undo in the message for 10 seconds (ACT-5). Show 8, with a button for the rest.
-- [ ] **Links.** Every deal, contact and follow-up opens its page.
+- [x] **Figures.** `figures(deals, stage_changes, today)` in `dashboard.py` works from plain rows, with no queries inside it. Follow the spec's definitions exactly. Percentages round halves up. With nothing closed, the win rate is empty instead of 0%.
+- [x] **Funnel.** As the spec defines it. A deal lost from Won counts up to Negotiation.
+- [x] **Endpoint.** `GET /dashboard` returns the figures, 12 months, 4 open stages, 5 funnel stages, every open follow-up with its group, and the latest 10 entries. Weeks run Monday to Sunday.
+- [x] **Layout.** The mockup's: the sentence in Instrument Serif, follow-ups and recent activity on the left, figures and charts on the right. The sentence has wording for one, for several, for only one of the two kinds, and for nothing late.
+- [x] **Charts.** Load the dataviz skill first. Recharts for the line and bar charts, with exact figures on hover and by keyboard. The stage bars and funnel are plain HTML, as in the mockup. Each has its figures in a table for screen readers.
+- [x] **Follow-ups.** Marking one done removes it and offers Undo in the message for 10 seconds (ACT-5). Show 8, with a button for the rest.
+- [x] **Links.** Every deal, contact and follow-up opens its page.
 
 ### Phase 6: Finish
 
 Ends with: everything in Proof passes, and someone else could start the app from `docs/STATUS.md`.
 
-- [ ] **Empty screens.** Every section with no records, using the spec's words and an Add button. Charts keep their shape with zeros.
-- [ ] **Keyboard and contrast.** Go through every action without a mouse. Reduced motion turns off lifting, settling and dialog movement.
-- [ ] **Speed.** Run every speed test with the big database, and fix what misses.
-- [ ] **Look.** Compare the dashboard and pipeline with the chosen mockup at 1280 and 1440 wide, and check the other screens against the brand.
-- [ ] **Use it as a salesperson would,** in Chrome, through every success criterion in `docs/intent.md`.
-- [ ] **Documents.** Finish `docs/STATUS.md`, including the steps for putting a copy back: stop the app, copy the file from `data/backups/` over `data/accountable.db`, start it again. Follow those steps once to prove they work.
+- [x] **Empty screens.** Every section with no records, using the spec's words and an Add button. Charts keep their shape with zeros.
+- [x] **Keyboard and contrast.** Go through every action without a mouse. Reduced motion turns off lifting, settling and dialog movement.
+- [x] **Speed.** Run every speed test with the big database, and fix what misses.
+- [x] **Look.** Compare the dashboard and pipeline with the chosen mockup at 1280 and 1440 wide, and check the other screens against the brand.
+- [x] **Use it as a salesperson would,** in Chrome, through every success criterion in `docs/intent.md`.
+- [x] **Documents.** Finish `docs/STATUS.md`, including the steps for putting a copy back: stop the app, copy the file from `data/backups/` over `data/accountable.db`, start it again. Follow those steps once to prove they work.
 
 If time runs short, drop what the spec's decision 7 lists, in that order: the win rate, the Last activity column, then adding a name inside a form.
 

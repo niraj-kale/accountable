@@ -1,0 +1,71 @@
+import { existsSync } from 'node:fs'
+import { App, expect, Program, test, waitFor } from './app.ts'
+
+const SECTIONS = [
+  ['Organizations', '/organizations'],
+  ['Contacts', '/contacts'],
+  ['Deals', '/deals'],
+  ['Pipeline', '/pipeline'],
+  ['Dashboard', '/'],
+] as const
+
+test('the five sections are one click away, each at its own address', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('Dashboard | Accountable')
+  for (const [name, path] of SECTIONS) {
+    await page.getByRole('navigation').getByRole('link', { name }).click()
+    await expect(page).toHaveURL(path)
+    await expect(page).toHaveTitle(`${name} | Accountable`)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+  }
+})
+
+test('refresh, back and forward work on every page', async ({ page }) => {
+  await page.goto('/')
+  for (const [name, path] of SECTIONS) {
+    await page.getByRole('navigation').getByRole('link', { name }).click()
+    await page.reload()
+    await expect(page).toHaveURL(path)
+    await expect(page).toHaveTitle(`${name} | Accountable`)
+  }
+  await page.goBack()
+  await expect(page).toHaveTitle('Pipeline | Accountable')
+  await page.goBack()
+  await expect(page).toHaveTitle('Deals | Accountable')
+  await page.goForward()
+  await expect(page).toHaveTitle('Pipeline | Accountable')
+})
+
+test('an address that does not exist says so', async ({ page }) => {
+  await page.goto('/invoices')
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await page.getByRole('link', { name: 'Go to the dashboard' }).click()
+  await expect(page).toHaveTitle('Dashboard | Accountable')
+})
+
+test('npm run dev starts with sample data, and a second copy says the port is taken', async ({ page }) => {
+  test.setTimeout(45_000)
+  const own = new App()
+  await own.choosePorts()
+  const first = new Program('npm', ['run', 'dev'], { env: own.env })
+  let second: Program | undefined
+  try {
+    expect(existsSync(own.database)).toBe(false)
+    await waitFor(async () => (await fetch(`${own.url}/api/meta`).catch(() => null))?.ok ?? false, 'npm run dev', 15)
+    await page.goto(own.url)
+    await expect(page).toHaveTitle('Dashboard | Accountable')
+    const meta = await (await fetch(`${own.url}/api/meta`)).json()
+    expect(meta.today).toBe('2026-10-15')
+    expect(existsSync(own.database)).toBe(true)
+
+    second = new Program('npm', ['run', 'dev'], { env: own.env })
+    expect(await second.ended).not.toBe(0)
+    expect(second.output).toMatch(new RegExp(`Port (${own.apiPort}|${own.webPort}) is already in use`))
+    expect(first.running).toBe(true)
+  } finally {
+    await second?.stop()
+    await first.stop()
+    await own.stop()
+  }
+})

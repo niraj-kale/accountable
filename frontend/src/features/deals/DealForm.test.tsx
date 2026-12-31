@@ -1,0 +1,182 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Deal } from '../../api/types'
+import { MetaProvider } from '../../components/Shell'
+import { DealForm } from './DealForm'
+
+const META = {
+  today: '2026-10-15',
+  stages: [
+    { name: 'New' as const, probability: 10, open: true },
+    { name: 'Qualified' as const, probability: 25, open: true },
+    { name: 'Proposal' as const, probability: 50, open: true },
+    { name: 'Won' as const, probability: 100, open: false },
+    { name: 'Lost' as const, probability: 0, open: false },
+  ],
+}
+const ORGANIZATIONS = [
+  { id: 1, name: 'Harbor Foods', industry: 'Food and drink', website: null },
+  { id: 2, name: 'Wren & Co', industry: null, website: null },
+]
+const CONTACTS = [
+  { id: 5, name: 'Maria Lopez', organization_id: 1, organization_name: 'Harbor Foods', job_title: 'Buyer' },
+  { id: 6, name: 'Alice Wren', organization_id: 2, organization_name: 'Wren & Co', job_title: null },
+]
+const DEAL: Deal = {
+  id: 9, name: 'Renewal', organization_id: 1, organization_name: 'Harbor Foods', main_contact_id: null,
+  main_contact_name: null, stage: 'Proposal', value: 48000, probability: 65, close_date: '2026-12-01', position: 0, late: false,
+}
+
+let sent: { method: string; url: string; body: Record<string, unknown> }[]
+
+beforeEach(() => {
+  sent = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, options: RequestInit) => {
+      const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+      if (url === '/api/organizations') return json(ORGANIZATIONS)
+      if (url === '/api/contacts') return json(CONTACTS)
+      sent.push({ method: options.method!, url, body: JSON.parse(String(options.body)) })
+      return json({ deal: DEAL, stage_change_id: null, new_customer: null })
+    }),
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+
+async function show(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
+  const form = (
+    <QueryClientProvider client={new QueryClient()}>
+      <MetaProvider value={META}>
+        <DealForm onClose={() => {}} {...props} />
+      </MetaProvider>
+    </QueryClientProvider>
+  )
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: form }])} />)
+  await waitFor(() => expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveFocus())
+  return userEvent.setup()
+}
+
+const stage = () => screen.getByRole('combobox', { name: /^Stage/ })
+const probability = () => screen.getByRole('textbox', { name: /^Probability/ })
+const organization = () => screen.getByRole('combobox', { name: /^Organization/ })
+const contact = () => screen.getByRole('combobox', { name: /^Main contact/ })
+const closeDate = () =>
+  within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton').map((s) => s.textContent).join('/')
+
+it('starts a new deal at the first stage, with its usual probability', async () => {
+  await show()
+  expect(stage()).toHaveValue('New')
+  expect(probability()).toHaveValue('10')
+  expect(closeDate()).toBe('mm/dd/yyyy')
+})
+
+it('starts at the stage it was opened for', async () => {
+  await show({ start: { stage: 'Won' } })
+  expect(probability()).toHaveValue('100')
+  expect(closeDate()).toBe('10/15/2026')
+})
+
+it('choosing a stage fills in the probability, which can then be changed', async () => {
+  const user = await show()
+  await user.selectOptions(stage(), 'Qualified')
+  expect(probability()).toHaveValue('25')
+  await user.clear(probability())
+  await user.type(probability(), '40')
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ name: 'New work', stage: 'Qualified', probability: 40, close_date: null })
+})
+
+it('choosing Won fills in today and 100%, and choosing an open stage again puts the date back', async () => {
+  const user = await show({ deal: DEAL })
+  await user.selectOptions(stage(), 'Won')
+  expect(closeDate()).toBe('10/15/2026')
+  expect(probability()).toHaveValue('100')
+  expect(probability()).toHaveAttribute('readonly')
+  await user.selectOptions(stage(), 'Qualified')
+  expect(closeDate()).toBe('12/1/2026')
+  expect(probability()).toHaveValue('25')
+})
+
+it('an edit sends only what changed', async () => {
+  const user = await show({ deal: DEAL })
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), ' 2027{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toEqual({ method: 'PATCH', url: '/api/deals/9', body: { name: 'Renewal 2027' } })
+})
+
+it('a new stage is always sent with its probability and close date', async () => {
+  const user = await show({ deal: DEAL })
+  await user.selectOptions(stage(), 'Qualified')
+  await user.click(screen.getByRole('button', { name: 'Save deal' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toEqual({ stage: 'Qualified', probability: 25, close_date: '2026-12-01' })
+})
+
+it('choosing a main contact fills in an empty organization with theirs', async () => {
+  const user = await show()
+  await user.type(contact(), 'maria')
+  await user.click(await screen.findByRole('option', { name: /Maria Lopez/ }))
+  expect(contact()).toHaveValue('Maria Lopez')
+  expect(organization()).toHaveValue('Harbor Foods')
+})
+
+it('choosing a main contact leaves an organization that is already filled in', async () => {
+  const user = await show({ deal: DEAL })
+  await user.type(contact(), 'alice')
+  await user.click(await screen.findByRole('option', { name: /Alice Wren/ }))
+  expect(organization()).toHaveValue('Harbor Foods')
+})
+
+it('a new organization and contact can be added by typing their names', async () => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')
+  await user.type(organization(), 'Quayside Events')
+  await user.click(await screen.findByRole('option', { name: 'Add "Quayside Events"' }))
+  await user.type(contact(), 'Sofia Marino')
+  await user.click(await screen.findByRole('option', { name: 'Add "Sofia Marino"' }))
+  await user.click(screen.getByRole('button', { name: 'Add deal' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ new_organization: 'Quayside Events', new_main_contact: 'Sofia Marino' })
+})
+
+it('a name typed but not chosen is never dropped without saying so', async () => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')
+  await user.type(organization(), 'Quayside')
+  await user.tab()
+  await user.click(screen.getByRole('button', { name: 'Add deal' }))
+  expect(organization()).toHaveAccessibleDescription('Choose a name from the list, or choose Add to create it.')
+  expect(sent).toHaveLength(0)
+})
+
+it.each([
+  ['12.50', 'Use whole dollars, without cents.'],
+  ['lots', 'Enter an amount, such as $48,000.'],
+])('explains why the value "%s" is refused', async (typed, problem) => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Value/ }), `${typed}{Enter}`)
+  expect(screen.getByRole('textbox', { name: /^Value/ })).toHaveAccessibleDescription(problem)
+  expect(sent).toHaveLength(0)
+})
+
+it('Enter saves from the date and the stage too', async () => {
+  const user = await show({ deal: DEAL })
+  await user.click(within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton')[0]!)
+  await user.keyboard('12312026{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toEqual({ close_date: '2026-12-31' })
+})
+
+it('a date that is only half typed is refused', async () => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')
+  await user.click(within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton')[0]!)
+  await user.keyboard('12{Enter}')
+  expect(await screen.findByText('Finish the date, or clear it.')).toBeInTheDocument()
+  expect(sent).toHaveLength(0)
+})

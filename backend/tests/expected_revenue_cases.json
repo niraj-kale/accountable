@@ -1,0 +1,36 @@
+[
+  { "name": "no deals", "deals": [], "expected": 0 },
+  { "name": "a deal with no value", "deals": [{ "value": null, "probability": 75 }], "expected": 0 },
+  { "name": "one deal", "deals": [{ "value": 48000, "probability": 50 }], "expected": 24000 },
+  { "name": "exactly half a dollar rounds up", "deals": [{ "value": 1, "probability": 50 }], "expected": 1 },
+  { "name": "just under half a dollar rounds down", "deals": [{ "value": 49, "probability": 1 }], "expected": 0 },
+  {
+    "name": "two halves make a whole, so rounding happens once at the end",
+    "deals": [{ "value": 1, "probability": 50 }, { "value": 1, "probability": 50 }],
+    "expected": 1
+  },
+  {
+    "name": "many small deals are added up before rounding",
+    "deals": [
+      { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 },
+      { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 },
+      { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 },
+      { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 }, { "value": 1, "probability": 10 }
+    ],
+    "expected": 1
+  },
+  {
+    "name": "very large deals",
+    "deals": [
+      { "value": 999999999, "probability": 33 },
+      { "value": 999999999, "probability": 67 },
+      { "value": 999999999, "probability": 99 }
+    ],
+    "expected": 1989999998
+  },
+  {
+    "name": "a mix with probabilities set by hand",
+    "deals": [{ "value": 36000, "probability": 40 }, { "value": 19250, "probability": 25 }, { "value": null, "probability": 10 }],
+    "expected": 19213
+  }
+]

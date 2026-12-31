@@ -1,0 +1,123 @@
+/* Every color, font and size in the app. No other file has a color code. */
+@import '@fontsource-variable/instrument-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource/instrument-serif/400.css';
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-well: #e3eaec;
+  --color-ink: #073b4c;
+  --color-quiet: #4a6b78;
+  --color-field: #708a95;
+
+  --color-green: #06d6a0;
+  --color-green-strong: #05c493;
+  --color-green-pale: #c6f4e8;
+  --color-marigold: #ffc145;
+  --color-marigold-pale: #ffebc2;
+  --color-coral: #f78c6b;
+  --color-coral-pale: #fdddd3;
+  --color-cerulean: #118ab2;
+  --color-cerulean-pale: #c3e1eb;
+  --color-mist: #cdd8db;
+  --color-raspberry: #ef476f;
+
+  /* Darkened, for small text and behind white text */
+  --color-cerulean-deep: #0e7497;
+  --color-raspberry-deep: #c2224c;
+  --color-raspberry-strong: #a81c41;
+
+  --color-shade: rgb(7 59 76 / 0.35);
+
+  --font-sans: 'Instrument Sans Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+  --font-serif: 'Instrument Serif', serif;
+
+  --text-*: initial;
+  --text-mini: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-base: 0.90625rem;
+  --text-heading: 1rem;
+  --text-strong: 1.03125rem;
+  --text-large: 1.3125rem;
+  --text-figure: 1.5625rem;
+  --text-title: 1.875rem;
+  --text-display: 3.375rem;
+
+  --radius-panel: 12px;
+  --radius-card: 9px;
+  --radius-control: 10px;
+
+  --shadow-lifted: 0 8px 22px rgb(7 59 76 / 0.18);
+  --shadow-dialog: 0 24px 60px rgb(7 59 76 / 0.3);
+
+  --animate-appear: appear 140ms ease-out;
+  --animate-rise: rise 160ms ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    /* Leaves room for the scrollbar, so pages don't shift sideways when one appears. */
+    scrollbar-gutter: stable;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--color-quiet);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Money, percentages, dates and counts */
+  .figures {
+    font-family: var(--font-mono);
+    letter-spacing: -0.03em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* Almost none, because the board waits for a dropped card's transition to end. */
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,93 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+
+export type Stage = 'New' | 'Qualified' | 'Proposal' | 'Negotiation' | 'Won' | 'Lost'
+
+export const column = (page: Page, stage: Stage) => page.getByRole('region', { name: stage, exact: true })
+export const cards = (page: Page, stage: Stage) => column(page, stage).locator('[data-deal]')
+export const card = (page: Page, stage: Stage, name: string) => cards(page, stage).filter({ hasText: name }).first()
+
+/** The names in a column, from the top down. Only the cards in view are drawn. */
+export const names = (page: Page, stage: Stage) => cards(page, stage).locator('strong').allTextContents()
+
+export async function openBoard(page: Page): Promise<void> {
+  await page.goto('/pipeline')
+  await expect(page.locator('[data-deal]').first()).toBeVisible()
+}
+
+async function middle(locator: Locator): Promise<{ x: number; y: number }> {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Not on screen')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Picks a card up with the mouse and holds it over a point. */
+export async function hold(page: Page, from: Locator, to: { x: number; y: number }, steps = 12): Promise<void> {
+  const start = await middle(from)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 8, start.y + 8, { steps: 2 })
+  await page.mouse.move(to.x, to.y, { steps })
+  // One more small move, once the library has worked out where everything is
+  await page.mouse.move(to.x + 1, to.y, { steps: 2 })
+  await page.waitForTimeout(150)
+}
+
+/** Drags a card to a place in a column, counting from 0 at the top. */
+export async function drag(page: Page, from: Locator, stage: Stage, place: number): Promise<void> {
+  const header = await column(page, stage).locator('header').boundingBox()
+  if (!header) throw new Error('Not on screen')
+  await hold(page, from, { x: header.x + header.width / 2, y: header.y + header.height + place * 86 + 38 })
+  await page.mouse.up()
+  await expect(page.locator('[data-rfd-draggable-id][style*="fixed"]')).toHaveCount(0)
+}
+
+export async function money(locator: Locator): Promise<number> {
+  return Number((await locator.innerText()).replace(/[^0-9]/g, ''))
+}
+
+/** The board's own figures. */
+export const boardFigure = (page: Page, name: 'Open pipeline' | 'Expected revenue') =>
+  page.getByRole('main').locator('dl > div').filter({ hasText: name }).locator('dd')
+
+export const message = (page: Page) => page.getByRole('region', { name: /Messages/ })
+
+export type Section = 'Organizations' | 'Contacts' | 'Deals'
+
+/** The rows of a table, without its headings. */
+export const rows = (page: Page) => page.getByRole('main').getByRole('table').locator('tbody tr')
+export const row = (page: Page, text: string | RegExp) => rows(page).filter({ hasText: text })
+export const search = (page: Page) => page.getByRole('searchbox')
+export const heading = (page: Page, name: string) => page.getByRole('columnheader', { name })
+export const panel = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+
+/** One column of a table, from the top down. */
+export const cells = (page: Page, place: number) => rows(page).locator(`td:nth-child(${place})`).allInnerTexts()
+
+export async function openTable(page: Page, section: Section): Promise<void> {
+  await page.goto(`/${section.toLowerCase()}`)
+  await expect(rows(page).first()).toBeVisible()
+}
+
+/** Finds a record in its table and opens it. */
+export async function openRecord(page: Page, section: Section, name: string): Promise<void> {
+  await openTable(page, section)
+  await search(page).fill(name)
+  await page.getByRole('main').getByRole('link', { name, exact: true }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+}
+
+/** The open form, or the question on top of it. */
+export const dialog = (page: Page) => page.getByRole('dialog')
+export const question = (page: Page) => page.getByRole('alertdialog')
+
+/** Types in a box that finds records, then chooses one from its list. */
+export async function choose(page: Page, label: string, text: string, option: string | RegExp = text): Promise<void> {
+  await dialog(page).getByRole('combobox', { name: label }).fill(text)
+  await page.getByRole('option', { name: option }).first().click()
+}
+
+/** Types a date a part at a time, as in 12/31/2026. */
+export async function typeDate(page: Page, label: string, text: string): Promise<void> {
+  await page.getByRole('group', { name: label }).getByRole('spinbutton').first().click()
+  await page.keyboard.type(text.replaceAll('/', ''))
+}

@@ -1,0 +1,268 @@
+import { parseDate } from '@internationalized/date'
+import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useId, useRef, type ReactNode } from 'react'
+import {
+  Button as AriaButton,
+  Calendar,
+  CalendarCell,
+  CalendarGrid,
+  DateInput,
+  DatePicker,
+  DateSegment,
+  Dialog,
+  Group,
+  Heading,
+  I18nProvider,
+  Popover,
+} from 'react-aria-components'
+import { useController, useFormContext } from 'react-hook-form'
+import { readMoney } from '../lib/money'
+import { useMeta } from './Shell'
+
+const OUTLINE = 'w-full rounded-control border border-field bg-panel'
+export const BOX = `${OUTLINE} px-3 py-2 aria-invalid:border-raspberry-deep [&[readonly]]:bg-page`
+
+interface FieldProps {
+  name: string
+  label: string
+  required?: boolean
+  placeholder?: string
+  className?: string
+}
+
+interface FrameProps {
+  id: string
+  label: string
+  required?: boolean
+  problem?: string
+  className?: string
+  children: ReactNode
+}
+
+/** A label above, and what's wrong below. */
+export function Frame({ id, label, required, problem, className = '', children }: FrameProps) {
+  return (
+    <div className={className}>
+      <label id={`${id}-label`} htmlFor={id} className="mb-1 block text-small font-medium">
+        {label}
+        {required && <span className="text-quiet"> (needed)</span>}
+      </label>
+      {children}
+      <Problem id={id} text={problem} />
+    </div>
+  )
+}
+
+export function Problem({ id, text }: { id: string; text?: string }) {
+  return text ? (
+    <p id={`${id}-problem`} className="mt-1 text-small font-medium text-raspberry-deep">
+      {text}
+    </p>
+  ) : null
+}
+
+export function useProblem(name: string): string | undefined {
+  const { formState, getFieldState } = useFormContext()
+  return getFieldState(name, formState).error?.message
+}
+
+type Check = (text: string) => string | undefined
+
+function useInput(name: string, check?: Check) {
+  const id = useId()
+  const { register } = useFormContext()
+  const problem = useProblem(name)
+  return {
+    id,
+    problem,
+    input: {
+      id,
+      ...register(name, { validate: check && ((text: string) => check(text) ?? true) }),
+      'aria-invalid': problem ? true : undefined,
+      'aria-describedby': problem ? `${id}-problem` : undefined,
+    },
+  }
+}
+
+interface TextProps extends FieldProps {
+  type?: 'text' | 'email' | 'tel'
+}
+
+export function TextField({ name, label, required, placeholder, className, type = 'text' }: TextProps) {
+  const { id, problem, input } = useInput(name)
+  return (
+    <Frame id={id} label={label} required={required} problem={problem} className={className}>
+      {/* Not type="email", which refuses to submit with a message of the browser's own. */}
+      <input {...input} type="text" inputMode={type} autoComplete="off" placeholder={placeholder} className={BOX} />
+    </Frame>
+  )
+}
+
+export function NotesField({ name, label, required, className, placeholder, first }: FieldProps & { first?: boolean }) {
+  const { id, problem, input } = useInput(name)
+  return (
+    <Frame id={id} label={label} required={required} problem={problem} className={className}>
+      <textarea {...input} data-first={first} rows={3} placeholder={placeholder} className={`${BOX} block resize-y`} />
+    </Frame>
+  )
+}
+
+const moneyProblem: Check = (text) => {
+  const read = readMoney(text)
+  return 'problem' in read ? read.problem : undefined
+}
+
+export function MoneyField({ name, label, className }: FieldProps) {
+  const { id, problem, input } = useInput(name, moneyProblem)
+  return (
+    <Frame id={id} label={label} problem={problem} className={className}>
+      <input {...input} type="text" inputMode="numeric" autoComplete="off" placeholder="$0" className={`${BOX} figures`} />
+    </Frame>
+  )
+}
+
+const percentProblem: Check = (text) => {
+  const typed = text.replace(/[\s%]/g, '')
+  return typed === '' || (/^\d+$/.test(typed) && Number(typed) <= 100) ? undefined : 'Use a whole number from 0 to 100.'
+}
+
+export function readPercent(text: string): number | null {
+  const typed = text.replace(/[\s%]/g, '')
+  return typed === '' ? null : Number(typed)
+}
+
+export function PercentField({ name, label, className, readOnly }: FieldProps & { readOnly?: boolean }) {
+  const { id, problem, input } = useInput(name, percentProblem)
+  return (
+    <Frame id={id} label={label} problem={problem} className={className}>
+      <div className="relative">
+        <input {...input} type="text" inputMode="numeric" autoComplete="off" readOnly={readOnly} className={`${BOX} figures pr-8`} />
+        <span aria-hidden className="absolute top-2 right-3 text-quiet">
+          %
+        </span>
+      </div>
+    </Frame>
+  )
+}
+
+interface SelectProps extends FieldProps {
+  options: readonly string[]
+  onPicked?: (value: string) => void
+}
+
+export function SelectField({ name, label, required, options, onPicked, className }: SelectProps) {
+  const { id, problem, input } = useInput(name)
+  return (
+    <Frame id={id} label={label} required={required} problem={problem} className={className}>
+      <div className="relative">
+        <select
+          {...input}
+          onChange={(event) => {
+            void input.onChange(event)
+            onPicked?.(event.target.value)
+          }}
+          className={`${BOX} appearance-none pr-9`}
+        >
+          {options.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </select>
+        <ChevronDown size={16} aria-hidden className="pointer-events-none absolute top-3 right-3 text-quiet" />
+      </div>
+    </Frame>
+  )
+}
+
+interface DateProps extends FieldProps {
+  /** For when the fields around it already say what it is. */
+  hideLabel?: boolean
+}
+
+/** Typed a part at a time or picked from a calendar. The value is text such as 2026-12-31, or null. */
+export function DateField({ name, label, className, hideLabel }: DateProps) {
+  const id = useId()
+  const { today } = useMeta()
+  const parts = useRef<HTMLDivElement>(null)
+  const { field, fieldState } = useController({
+    name,
+    rules: {
+      validate: () => {
+        const all = [...(parts.current?.querySelectorAll('[role=spinbutton]') ?? [])]
+        const empty = all.filter((part) => part.hasAttribute('data-placeholder')).length
+        return empty === 0 || empty === all.length || 'Finish the date, or clear it.'
+      },
+    },
+  })
+  const value = field.value as string | null
+  const problem = fieldState.error?.message
+  return (
+    <I18nProvider locale="en-US">
+      <DatePicker
+        value={value ? parseDate(value) : null}
+        onChange={(date) => field.onChange(date?.toString() ?? null)}
+        placeholderValue={parseDate(today)}
+        isInvalid={problem !== undefined}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={problem ? `${id}-problem` : undefined}
+        className={className}
+      >
+        <span id={`${id}-label`} className={hideLabel ? 'sr-only' : 'mb-1 block text-small font-medium'}>
+          {label}
+        </span>
+        <Group
+          ref={parts}
+          className={`${OUTLINE} flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
+        >
+          <DateInput className="figures mr-auto flex py-2" ref={(element) => field.ref({ focus: () => element?.querySelector<HTMLElement>('[role=spinbutton]')?.focus() })}>
+            {(segment) => (
+              <DateSegment
+                segment={segment}
+                className="rounded-sm px-0.5 outline-none focus:bg-ink focus:text-panel data-placeholder:text-quiet data-placeholder:focus:text-panel"
+              />
+            )}
+          </DateInput>
+          {value && (
+            <button
+              type="button"
+              aria-label={`Clear ${label.toLowerCase()}`}
+              onClick={() => field.onChange(null)}
+              className="grid size-7 place-items-center rounded-lg text-quiet hover:bg-well hover:text-ink"
+            >
+              <X size={15} aria-hidden />
+            </button>
+          )}
+          <AriaButton
+            aria-label={`Choose ${label.toLowerCase()}`}
+            className="grid size-7 cursor-pointer place-items-center rounded-lg text-quiet outline-offset-2 hover:bg-well hover:text-ink focus-visible:outline-2"
+          >
+            <CalendarIcon size={16} aria-hidden />
+          </AriaButton>
+        </Group>
+        <Problem id={id} text={problem} />
+        <Popover className="z-30 animate-appear rounded-panel bg-panel p-4 shadow-dialog">
+          <Dialog className="outline-none">
+            <Calendar>
+              <header className="mb-2 flex items-center justify-between">
+                <AriaButton slot="previous" className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well">
+                  <ChevronLeft size={16} aria-hidden />
+                </AriaButton>
+                <Heading className="font-semibold" />
+                <AriaButton slot="next" className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well">
+                  <ChevronRight size={16} aria-hidden />
+                </AriaButton>
+              </header>
+              <CalendarGrid className="figures text-small">
+                {(date) => (
+                  <CalendarCell
+                    date={date}
+                    className={`grid size-8.5 cursor-pointer place-items-center rounded-lg outline-offset-1 hover:bg-well focus-visible:outline-2 data-outside-month:hidden data-selected:bg-ink data-selected:text-panel ${date.toString() === today ? 'font-bold underline underline-offset-4' : ''}`}
+                  />
+                )}
+              </CalendarGrid>
+            </Calendar>
+          </Dialog>
+        </Popover>
+      </DatePicker>
+    </I18nProvider>
+  )
+}
