@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { messageOf, request } from '../../api/client'
 import { useRefresh } from '../../api/hooks'
@@ -96,6 +96,14 @@ export function useDoneFollowUps(loaded: FollowUp[]) {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set())
   const hide = ({ id }: FollowUp) => setDone((before) => new Set(before).add(id))
   const show = ({ id }: FollowUp) => setDone((before) => new Set([...before].filter((other) => other !== id)))
+
+  // Once a new list comes without them they needn't be hidden, and one opened again elsewhere can come back.
+  useEffect(() => {
+    setDone((before) => {
+      const waiting = [...before].filter((id) => loaded.some((followUp) => followUp.id === id))
+      return waiting.length === before.size ? before : new Set(waiting)
+    })
+  }, [loaded])
 
   const save = async (followUp: FollowUp, isDone: boolean) => {
     await request('PATCH', `/activities/${followUp.id}`, { done: isDone })

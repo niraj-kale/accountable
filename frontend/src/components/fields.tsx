@@ -1,6 +1,6 @@
 import { parseDate } from '@internationalized/date'
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import {
   Button as AriaButton,
@@ -184,6 +184,20 @@ function ignoreUndo(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') event.preventDefault()
 }
 
+/**
+ * What's wrong with a date as its parts show it. The picker keeps a date to itself while a part is
+ * missing, or if there's no such day, so what the form has can be an earlier one.
+ */
+function dateProblem(box: HTMLElement | null, date: string | null): string | undefined {
+  const parts = [...(box?.querySelectorAll('[role=spinbutton]') ?? [])]
+  const typed = parts.filter((part) => !part.hasAttribute('data-placeholder'))
+  if (typed.length === 0) return undefined
+  if (typed.length < parts.length) return 'Finish the date, or clear it.'
+  const [year, month, day] = (date ?? '').split('-').map(Number)
+  const shown = typed.map((part) => Number(part.textContent)).join('/')
+  return shown === `${month}/${day}/${year}` ? undefined : "There's no such date. Check the day."
+}
+
 /** Typed a part at a time or picked from a calendar. The value is text such as 2026-12-31, or null. */
 export function DateField({ name, label, className, hideLabel }: DateProps) {
   const id = useId()
@@ -193,15 +207,27 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
   const { field, fieldState } = useController({
     name,
     rules: {
-      validate: () => {
-        const all = [...(parts.current?.querySelectorAll('[role=spinbutton]') ?? [])]
-        const empty = all.filter((part) => part.hasAttribute('data-placeholder')).length
-        return empty === 0 || empty === all.length || 'Finish the date, or clear it.'
+      validate: async (date: string | null) => {
+        // The parts are drawn just after the date changes.
+        await new Promise((drawn) => setTimeout(drawn))
+        return dateProblem(parts.current, date) ?? true
       },
     },
   })
   const value = field.value as string | null
   const problem = fieldState.error?.message
+
+  // The picker draws the whole date again when it's given a new object, even for the same day. That
+  // would put back a part being deleted, so it gets one only when a date is typed, picked or filled in.
+  const { watch } = useFormContext()
+  const [changes, setChanges] = useState(0)
+  useEffect(() => {
+    const { unsubscribe } = watch((_, { name: changed }) => {
+      if (changed === name) setChanges((count) => count + 1)
+    })
+    return unsubscribe
+  }, [watch, name])
+  const date = useMemo(() => (value ? parseDate(value) : null), [value, changes])
 
   const clear = () => {
     // A half-typed date has no value to take away, so the picker is replaced with an empty one.
@@ -214,8 +240,8 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
     <I18nProvider locale="en-US">
       <DatePicker
         key={clears}
-        value={value ? parseDate(value) : null}
-        onChange={(date) => field.onChange(date?.toString() ?? null)}
+        value={date}
+        onChange={(next) => field.onChange(next?.toString() ?? null)}
         placeholderValue={parseDate(today)}
         isInvalid={problem !== undefined}
         aria-labelledby={`${id}-label`}

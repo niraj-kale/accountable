@@ -9,6 +9,7 @@ const entry = (page: Page, text: string) => entries(page).filter({ hasText: text
 for (const [section, name] of [['Contacts', 'Maria Lopez'], ['Deals', 'Annual renewal']] as const) {
   test(`log each type on one of the ${section.toLowerCase()}, with follow-ups`, async ({ page }) => {
     await openRecord(page, section, name)
+    await expect(entries(page).first()).toBeVisible()
     const before = await entries(page).count()
 
     await what(page).fill('Agreed the new price')

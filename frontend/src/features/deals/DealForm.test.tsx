@@ -236,6 +236,66 @@ it('Enter saves from the date and the stage too', async () => {
   expect(sent[0]!.body).toEqual({ close_date: '2026-12-31' })
 })
 
+const partOfDate = (place: 0 | 1 | 2) =>
+  within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton')[place]!
+const UNFINISHED = 'Finish the date, or clear it.'
+
+it.each(['Enter', 'the button'])('a date with a part deleted is refused, not saved as another date, with %s', async (how) => {
+  const user = await show({ deal: { ...DEAL, close_date: '2026-12-23' } })
+  await user.click(partOfDate(1))
+  await user.keyboard('{Backspace}{Backspace}')
+  expect(closeDate()).toBe('12/dd/2026')
+  if (how === 'Enter') await user.keyboard('{Enter}')
+  else await user.click(screen.getByRole('button', { name: 'Save deal' }))
+  expect(await screen.findByText(UNFINISHED)).toBeInTheDocument()
+  expect(closeDate()).toBe('12/dd/2026')
+  expect(sent).toHaveLength(0)
+})
+
+it.each([
+  ['typed over another one', '2026-10-31', '2', '2/31/2026'],
+  ['typed in an empty box', null, '02312026', '2/31/2026'],
+])("a date that doesn't exist is refused when it's %s", async (_, close_date, typed, shown) => {
+  const user = await show({ deal: { ...DEAL, close_date } })
+  await user.click(partOfDate(0))
+  await user.keyboard(typed)
+  expect(closeDate()).toBe(shown)
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText("There's no such date. Check the day.")).toBeInTheDocument()
+  expect(sent).toHaveLength(0)
+})
+
+it('picking the same day from the calendar puts back a part that was deleted', async () => {
+  const user = await show({ deal: DEAL })
+  await user.click(partOfDate(1))
+  await user.keyboard('{Backspace}')
+  expect(closeDate()).toBe('12/dd/2026')
+  await user.click(screen.getByRole('button', { name: /^Choose close date/ }))
+  await user.click(await screen.findByRole('button', { name: /December 1, 2026/ }))
+  await waitFor(() => expect(closeDate()).toBe('12/1/2026'))
+})
+
+it('the message about a half-typed date goes once the rest is typed', async () => {
+  const user = await show()
+  await user.click(partOfDate(0))
+  await user.keyboard('12{Enter}')
+  await screen.findByText(UNFINISHED)
+  await user.click(partOfDate(1))
+  await user.keyboard('312026')
+  expect(closeDate()).toBe('12/31/2026')
+  await waitFor(() => expect(screen.queryByText(UNFINISHED)).not.toBeInTheDocument())
+})
+
+it('the message about a half-typed date goes once Won fills it in', async () => {
+  const user = await show()
+  await user.click(partOfDate(0))
+  await user.keyboard('12{Enter}')
+  await screen.findByText(UNFINISHED)
+  await user.selectOptions(stage(), 'Won')
+  expect(closeDate()).toBe('10/15/2026')
+  await waitFor(() => expect(screen.queryByText(UNFINISHED)).not.toBeInTheDocument())
+})
+
 it('a date that is only half typed is refused', async () => {
   const user = await show()
   await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')

@@ -72,6 +72,29 @@ it.each([
   expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
 })
 
+const followUpParts = () => within(screen.getByRole('group', { name: /^Follow-up date/ })).getAllByRole('spinbutton')
+
+it('Tomorrow finishes a half-typed date, with no message about it', async () => {
+  const { user } = show()
+  await user.click(followUpParts()[0]!)
+  await user.keyboard('12')
+  await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+  // Long enough for the date to be checked
+  await act(() => new Promise((next) => setTimeout(next, 50)))
+  expect(date(/^Follow-up date/)).toBe('10/30/2026')
+  expect(screen.queryByText('Finish the date, or clear it.')).not.toBeInTheDocument()
+})
+
+it('Tomorrow puts back a part that was deleted, even when the date is the same', async () => {
+  const { user } = show('2026-10-05')
+  await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+  await user.click(followUpParts()[1]!)
+  await user.keyboard('{Backspace}')
+  expect(date(/^Follow-up date/)).toBe('10/dd/2026')
+  await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+  expect(date(/^Follow-up date/)).toBe('10/6/2026')
+})
+
 it('a page left open overnight logs on the new day, and keeps what was typed', async () => {
   const { user } = show('2026-10-31')
   await user.type(what(), 'Agreed the price')

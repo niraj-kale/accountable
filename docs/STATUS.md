@@ -52,6 +52,20 @@ Nits:
 - [x] **A half-typed date said "Finish the date, or clear it." with no button to clear it.** The button appeared only once the date was complete. It's now there as soon as any part is typed
 - [x] **The spec described the old layout of a pipeline card.** The first review's fix moved the probability up beside the organization, but the spec still had it on the last line. The spec now matches the cards
 
+### Fourth review
+
+Another review of the same branch, also on December 31, 2026. The security pass found nothing. All four are fixed, and the first three have new tests.
+
+Important:
+
+- [x] **A date with one part deleted was saved as a different date, with no error.** Deleting the day of `10/23/2026` left `10/dd/2026` in the box, but saving a deal kept October 2, which made it late. The same happened to the dates of activities and follow-ups (DEAL-7, ACT-1, ACT-2). The form now says "Finish the date, or clear it." and saves nothing. In the same way, pressing Enter on a day that doesn't exist, such as `2/31/2026`, kept the old date. It's now refused too
+
+Nits:
+
+- [x] **"Finish the date, or clear it." stayed under a finished date.** It appeared when half a date was typed and then Tomorrow or Won filled in the rest. The date is now checked once it's drawn, so the message goes
+- [x] **A follow-up opened again in another tab stayed off a dashboard that was already open** until the page was refreshed. It was missing from the overdue count too (DASH-2). It now comes back as soon as the dashboard loads its figures again
+- [x] **A browser test failed now and then.** The one that logs each type of activity could count a timeline before it had loaded. It now waits for the first entry
+
 ## Commands
 
 Install Node.js 24 or later and uv first, then run these in the project folder:

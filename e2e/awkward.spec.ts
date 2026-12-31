@@ -98,3 +98,23 @@ test('a date has a button to clear it as soon as any of it is typed', async ({ p
   await search(page).fill('half a date')
   await expect(rows(page)).toContainText(['Dec 31, 2026'])
 })
+
+test('a date with a part deleted is never saved as a different date', async ({ page }) => {
+  await openRecord(page, 'Deals', 'Annual renewal')
+  await expect(panel(page, 'Details')).toContainText('Oct 23, 2026')
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const date = dialog(page).getByRole('group', { name: 'Close date' })
+  await date.getByRole('spinbutton', { name: 'day' }).click()
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toContainText('Finish the date, or clear it.')
+  await dialog(page).getByRole('button', { name: 'Save deal' }).click()
+  await expect(dialog(page)).toContainText('Finish the date, or clear it.')
+
+  await date.getByRole('spinbutton', { name: 'day' }).click()
+  await page.keyboard.type('24')
+  await expect(dialog(page)).not.toContainText('Finish the date, or clear it.')
+  await page.keyboard.press('Enter')
+  await expect(panel(page, 'Details')).toContainText('Oct 24, 2026')
+})

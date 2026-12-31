@@ -178,3 +178,23 @@ test('show all follow-ups, mark one done and undo it', async ({ page }) => {
   await expect(followUps(page).first()).toBeVisible()
   await expect(mine).toHaveCount(0)
 })
+
+test('a follow-up marked done, then opened again in another tab, comes back', async ({ page, context }) => {
+  await open(page)
+  const mine = followUps(page).filter({ hasText: 'Send the revised quote' })
+  await mine.getByRole('checkbox').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^3 follow-ups/)
+
+  const other = await context.newPage()
+  await openRecord(other, 'Deals', 'Till system upgrade')
+  const entry = panel(other, 'Timeline').getByRole('listitem').filter({ hasText: 'Send the revised quote' })
+  await expect(entry.getByRole('checkbox')).toBeChecked()
+  await entry.getByRole('checkbox').uncheck()
+  await expect(entry).toContainText('Overdue')
+  await other.close()
+
+  // What Chrome does when somebody comes back to a tab
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(mine).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^4 follow-ups/)
+})
