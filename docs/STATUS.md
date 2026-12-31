@@ -41,6 +41,17 @@ Nits:
 - [x] **A package was used without being listed.** `@internationalized/date` was only there because another package installs it. It's now in `frontend/package.json`, at the same version
 - [x] **A broken character sent to the API gave a 500 error.** Half of an emoji is one example. It now gets a 422, with a message beside the field
 
+### Third review
+
+Another review of the same branch, also on December 31, 2026. It found nothing important, and the security pass found nothing. All four are fixed, and the first three have new tests.
+
+Nits:
+
+- [x] **Double-clicking "Log call" showed an error after saving.** The call was logged once, but the second click sent the emptied form, which said "Say what happened." as if nothing had been saved. A second press within half a second of saving is now ignored, unless something new has been typed
+- [x] **A whole name typed in a box that finds records was refused on Enter.** Tab chose the matching record, but Enter said to choose a name from the list (REC-6). Enter now chooses it too, and pressing it again saves
+- [x] **A half-typed date said "Finish the date, or clear it." with no button to clear it.** The button appeared only once the date was complete. It's now there as soon as any part is typed
+- [x] **The spec described the old layout of a pipeline card.** The first review's fix moved the probability up beside the organization, but the spec still had it on the last line. The spec now matches the cards
+
 ## Commands
 
 Install Node.js 24 or later and uv first, then run these in the project folder:

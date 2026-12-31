@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { card, choose, dialog, message, openTable, panel, row, rows, search } from './helpers.ts'
+import { card, choose, dialog, message, openRecord, openTable, panel, row, rows, search, typeDate } from './helpers.ts'
 
 const NAMES = [
   `O'Brien "the" & <b>Bold</b> Ltd`,
@@ -67,4 +67,34 @@ test('a double click on Save adds one record', async ({ page }) => {
   await expect(dialog(page)).toHaveCount(0)
   await page.reload()
   await expect(row(page, 'Once Only Ltd')).toHaveCount(1)
+})
+
+test('a double click on Log call logs one call, without an error', async ({ page }) => {
+  await openRecord(page, 'Contacts', 'Maria Lopez')
+  const entries = panel(page, 'Timeline').getByRole('listitem')
+  await expect(entries.first()).toBeVisible()
+  const before = await entries.count()
+  await page.getByRole('main').getByRole('textbox', { name: 'What happened' }).fill('Once only')
+  await page.getByRole('button', { name: 'Log call' }).dblclick({ delay: 60 })
+  await expect(message(page)).toContainText('Call logged.')
+  await expect(entries).toHaveCount(before + 1)
+  await expect(page.getByText('Say what happened.')).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+})
+
+test('a date has a button to clear it as soon as any of it is typed', async ({ page }) => {
+  await openTable(page, 'Deals')
+  await page.getByRole('button', { name: 'Add deal' }).click()
+  await page.keyboard.type('Half a date')
+  const clear = dialog(page).getByRole('button', { name: 'Clear close date' })
+  await expect(clear).toBeHidden()
+  await typeDate(page, 'Close date', '12')
+  await expect(clear).toBeVisible()
+  await clear.click()
+  await expect(clear).toBeHidden()
+  await page.keyboard.type('12312026')
+  await expect(clear).toBeVisible()
+  await page.keyboard.press('Enter')
+  await search(page).fill('half a date')
+  await expect(rows(page)).toContainText(['Dec 31, 2026'])
 })

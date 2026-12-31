@@ -1,6 +1,7 @@
 import { parseDate } from '@internationalized/date'
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Button as AriaButton,
   Calendar,
@@ -188,6 +189,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
   const id = useId()
   const { today } = useMeta()
   const parts = useRef<HTMLDivElement>(null)
+  const [clears, setClears] = useState(0)
   const { field, fieldState } = useController({
     name,
     rules: {
@@ -200,9 +202,18 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
   })
   const value = field.value as string | null
   const problem = fieldState.error?.message
+
+  const clear = () => {
+    // A half-typed date has no value to take away, so the picker is replaced with an empty one.
+    flushSync(() => setClears(clears + 1))
+    field.onChange(null)
+    parts.current?.querySelector<HTMLElement>('[role=spinbutton]')?.focus()
+  }
+
   return (
     <I18nProvider locale="en-US">
       <DatePicker
+        key={clears}
         value={value ? parseDate(value) : null}
         onChange={(date) => field.onChange(date?.toString() ?? null)}
         placeholderValue={parseDate(today)}
@@ -217,7 +228,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
         <Group
           ref={parts}
           onKeyDownCapture={ignoreUndo}
-          className={`${OUTLINE} flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
+          className={`${OUTLINE} group/date flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
         >
           <DateInput className="figures mr-auto flex py-2" ref={(element) => field.ref({ focus: () => element?.querySelector<HTMLElement>('[role=spinbutton]')?.focus() })}>
             {(segment) => (
@@ -227,16 +238,15 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
               />
             )}
           </DateInput>
-          {value && (
-            <button
-              type="button"
-              aria-label={`Clear ${label.toLowerCase()}`}
-              onClick={() => field.onChange(null)}
-              className="grid size-7 place-items-center rounded-lg text-quiet hover:bg-well hover:text-ink"
-            >
-              <X size={15} aria-hidden />
-            </button>
-          )}
+          {/* There as soon as any part is typed. Only the parts themselves know that. */}
+          <button
+            type="button"
+            aria-label={`Clear ${label.toLowerCase()}`}
+            onClick={clear}
+            className="hidden size-7 place-items-center rounded-lg text-quiet group-has-[[role=spinbutton]:not([data-placeholder])]/date:grid hover:bg-well hover:text-ink"
+          >
+            <X size={15} aria-hidden />
+          </button>
           <AriaButton
             aria-label={`Choose ${label.toLowerCase()}`}
             className="grid size-7 cursor-pointer place-items-center rounded-lg text-quiet outline-offset-2 hover:bg-well hover:text-ink focus-visible:outline-2"

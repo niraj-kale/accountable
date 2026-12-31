@@ -123,6 +123,31 @@ it('logs a call with a follow-up, then is ready for the next one', async () => {
   expect(nextStep()).not.toBeInTheDocument()
 })
 
+it('the second half of a double click does nothing once the first has saved', async () => {
+  const { user } = show()
+  await user.type(what(), 'Agreed the new price')
+  await user.click(screen.getByRole('button', { name: 'Log call' }))
+  await waitFor(() => expect(what()).toHaveValue(''))
+  await user.click(screen.getByRole('button', { name: 'Log call' }))
+  expect(sent).toHaveLength(1)
+})
+
+it('another activity can be logged straight after the last', async () => {
+  const { user } = show()
+  for (const text of ['First', 'Second']) {
+    await user.type(what(), text)
+    await user.click(screen.getByRole('button', { name: 'Log call' }))
+    await waitFor(() => expect(what()).toHaveValue(''))
+  }
+  expect(sent.map(({ description }) => description)).toEqual(['First', 'Second'])
+})
+
+it('an empty form is still sent, so the reply can say what is missing', async () => {
+  const { user } = show()
+  await user.click(screen.getByRole('button', { name: 'Log call' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+})
+
 it('the button says what will be logged', async () => {
   const { user } = show()
   await user.click(screen.getByRole('radio', { name: 'Email' }))

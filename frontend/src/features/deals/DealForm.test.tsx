@@ -200,6 +200,24 @@ it('a name typed but not chosen is never dropped without saying so', async () =>
   expect(sent).toHaveLength(0)
 })
 
+it('Enter chooses the record whose whole name was typed, then saves', async () => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')
+  await user.type(contact(), 'maria lopez{Enter}')
+  expect(contact()).toHaveValue('Maria Lopez')
+  expect(organization()).toHaveValue('Harbor Foods')
+  expect(sent).toHaveLength(0)
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ main_contact_id: 5, organization_id: 1 })
+})
+
+it('Enter takes the option the arrow keys are on, even after a whole name', async () => {
+  const user = await show()
+  await user.type(organization(), 'Harbor Foods{ArrowDown}{ArrowDown}{Enter}')
+  expect(screen.getByText('Harbor Foods will be added when you save.')).toBeInTheDocument()
+})
+
 it.each([
   ['12.50', 'Use whole dollars, without cents.'],
   ['lots', 'Enter an amount, such as $48,000.'],
@@ -225,4 +243,18 @@ it('a date that is only half typed is refused', async () => {
   await user.keyboard('12{Enter}')
   expect(await screen.findByText('Finish the date, or clear it.')).toBeInTheDocument()
   expect(sent).toHaveLength(0)
+})
+
+it('a date that is only half typed can be cleared, and typed again', async () => {
+  const user = await show()
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'New work')
+  await user.click(within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton')[0]!)
+  await user.keyboard('12{Enter}')
+  await screen.findByText('Finish the date, or clear it.')
+  await user.click(screen.getByRole('button', { name: 'Clear close date' }))
+  expect(closeDate()).toBe('mm/dd/yyyy')
+  await waitFor(() => expect(screen.queryByText('Finish the date, or clear it.')).not.toBeInTheDocument())
+  await user.keyboard('12312026{Enter}')
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]!.body).toMatchObject({ close_date: '2026-12-31' })
 })

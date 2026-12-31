@@ -30,12 +30,17 @@ const BOX_FOR: Record<string, string> = {
   new_main_contact: 'main_contact',
 }
 
+/** In milliseconds. A little longer than the gap in a double click. */
+const PRESSED_AGAIN = 500
+
 /** A form that saves once however often Enter is pressed, and keeps what was typed if saving fails. */
 export function useSavingForm<Values extends FieldValues, Saved>(options: Options<Values, Saved>): SavingForm<Values> {
   const { defaults, save, onSaved } = options
   const form = useForm<Values>({ defaultValues: defaults as DefaultValues<Values> })
   const element = useRef<HTMLFormElement>(null)
   const saving = useRef(false)
+  const savedAt = useRef(-Infinity)
+  const { isDirty } = form.formState
   const [problem, setProblem] = useState<string | null>(null)
 
   const showProblem = (error: unknown) => {
@@ -63,11 +68,14 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
       return
     }
     onSaved(saved, form)
+    savedAt.current = performance.now()
   })
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (saving.current) return
+    // A form that stays open is emptied once it's saved, so a second press would find nothing typed.
+    const pressedAgain = !isDirty && performance.now() - savedAt.current < PRESSED_AGAIN
+    if (saving.current || pressedAgain) return
     saving.current = true
     try {
       await submit(event)

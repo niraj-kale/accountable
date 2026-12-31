@@ -1,5 +1,5 @@
 import { ChevronDown, Plus } from 'lucide-react'
-import { useId, useMemo } from 'react'
+import { useId, useMemo, type KeyboardEvent } from 'react'
 import { Button as AriaButton, ComboBox, Input, ListBox, ListBoxItem, Popover } from 'react-aria-components'
 import { useController } from 'react-hook-form'
 import { NOTHING, picked, type Picked } from '../lib/forms'
@@ -63,10 +63,23 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
   }
 
   /** Someone who types a whole name and moves on means that record, if there's only one. */
-  const settle = () => {
-    if (settled || !typed) return
+  const settle = (): boolean => {
+    if (settled || !typed) return false
     const same = choices.filter((choice) => simplify(choice.name) === simplify(typed))
-    if (same.length === 1) choose(String(same[0]!.id))
+    if (same.length !== 1) return false
+    choose(String(same[0]!.id))
+    return true
+  }
+
+  /**
+   * Enter means the same, unless the arrow keys are on an option. This looks before the list does,
+   * because the list closes on Enter and would open again when the name is filled in.
+   */
+  const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
+    const onOption = (event.target as HTMLElement).hasAttribute('aria-activedescendant')
+    if (event.key !== 'Enter' || onOption || !settle()) return
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   return (
@@ -92,7 +105,7 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
       <span id={`${id}-label`} className="mb-1 block text-small font-medium">
         {label}
       </span>
-      <div className="relative">
+      <div className="relative" onKeyDownCapture={onKeyDownCapture}>
         <Input
           ref={field.ref}
           aria-describedby={problem ? `${id}-problem` : undefined}

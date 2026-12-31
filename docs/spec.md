@@ -229,7 +229,7 @@ What to keep from it:
 - The dashboard opens with the sentence in large type. Follow-ups are on the left at reading size, with recent activity below them. The figures and charts are on the right.
 - Follow-ups are grouped under Overdue, Today, This week, Next week and Later. Weeks run Monday to Sunday. A group with nothing in it is left out.
 - Color stays quiet. On these two screens, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
-- Pipeline cards are small and all the same height: name, then organization, then value, probability and close date on one line.
+- Pipeline cards are small and all the same height, with three lines: name, then organization and probability, then value and close date.
 - When a name doesn't fit on a card, it's shortened, and the full name shows on hover.
 
 Where the mockup and the requirements above differ, the requirements win. Its records are invented, and its buttons and dragging don't work. The other two mockups, Flow and Blocks, were not chosen.
