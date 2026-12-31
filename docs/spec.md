@@ -8,7 +8,7 @@ This document turns `docs/intent.md` into requirements and a design. The stack i
 
 1. **Nothing backs up your records day to day.** Copies are saved only when you run `npm run seed` or `npm run clear`. The database is in the project folder, unencrypted, so deleting the folder deletes the records and the copies. Include `data/` in your computer's own backups before you rely on it.
 2. **The drag-and-drop library is stable but quiet.** `@hello-pangea/dnd` suits this board best, but its last release was in February 2025. The board's code will keep it in one component, so it can be replaced.
-3. **A board with 1,000 cards is the hardest speed target.** Build it early and measure it with 1,000 deals before polishing it.
+3. **A board with 1,000 cards is the hardest speed target.** Build it early and measure it with 1,000 deals before polishing it. To keep it quick, only the cards in view are drawn, so the browser's own Find can't see the rest. The search box on the Deals table can.
 4. **The sample data gets old.** Its dates are set from the day it's loaded, so after a few weeks most follow-ups are overdue. `npm run seed` refreshes it, and replaces everything else too.
 
 ### Decided
@@ -17,7 +17,7 @@ These were open concerns, now settled. The first and fourth add to what `docs/in
 
 1. **A mistaken drop on Won or Lost can be undone** for 10 seconds (PIPE-7). Dragging the card back later still doesn't restore anything.
 2. **Two commands are added:** `npm run setup` for first-time setup and `npm run clear` to start empty. Both are in `docs/TECH_STACK.md`.
-3. **The funnel counts a lost deal up to the stage it was lost from,** so it shows where value drops out.
+3. **The funnel counts a lost deal up to the stage it was lost from,** so it shows where value drops out. It never counts one in Won.
 4. **A follow-up can have its own "Next step"** (ACT-2), so the dashboard says what to do, not only what happened.
 5. **Cerulean and Raspberry are darkened slightly behind small text and on buttons.** White on the exact colors has a contrast of 4.0 and 3.6, below the usual minimum of 4.5. Charts, icons and large areas use the exact colors.
 6. **Stage colors:** open stages take Sea Green, Marigold, Coral and Cerulean in the brand's order, Won is Midnight and Lost is Sea Mist. Raspberry is kept for late deals, overdue follow-ups, errors and deleting.
@@ -43,6 +43,8 @@ These were open concerns, now settled. The first and fourth add to what `docs/in
 | Organizations | Name, industry, website, contacts, deals, open pipeline value | Name, industry, website |
 | Contacts | Name, status, organization, job title, email, phone, last activity | Name, organization, job title, email, phone |
 | Deals | Name, organization, main contact, stage, value, probability, close date | Name, organization, main contact, stage |
+
+  Last activity is the date of the latest note, call or email on the contact, or on a deal where they're the main contact. Stage changes don't count.
 
 - **TAB-2** Contacts can be filtered by status: All, Lead, Qualified or Customer, each with its count. A contact added while a filter is on starts with that status. Otherwise it starts as a lead.
 - **TAB-3** Deleting asks first and says exactly what will happen, with counts. For example: "Delete Maria Lopez? 2 linked deals will stay, without a main contact. 5 timeline entries will be deleted, including 1 open follow-up."
@@ -75,15 +77,15 @@ These were open concerns, now settled. The first and fourth add to what `docs/in
 - **PIPE-4** If a move can't be saved, the card and the totals go back and the app says why.
 - **PIPE-5** Each column has an Add button that opens the deal form at that stage. A new deal goes to the top of its column, and so does a deal whose stage was changed somewhere else.
 - **PIPE-6** All six columns fit side by side on a screen 1280 pixels wide. Each column scrolls on its own.
-- **PIPE-7** After a card is dropped into Won or Lost from another column, the message that appears has an Undo button for 10 seconds. Undo puts back the deal's stage, place, close date and probability and its main contact's status, and removes the timeline entry. If any of these has been changed again since the drop, nothing is undone and the app says why.
+- **PIPE-7** After a card is dropped into Won or Lost from another column, the message that appears has an Undo button for 10 seconds. Undo puts back the deal's stage, place, close date and probability and its main contact's status, and removes the timeline entry. If any of these has been changed again since the drop, nothing is undone and the app says why. One exception: a contact who has won another deal since the drop stays a customer, and the rest is undone.
 
 ### Activities and follow-ups
 
 - **ACT-1** An activity is a note, call or email with a description and a date, which is today unless changed and can't be in the future. It belongs to one contact or one deal: the one it was logged on.
-- **ACT-2** The form is open and ready at the top of each timeline. A follow-up date can be picked or set with one click: Tomorrow, In 3 days or Next week. Once there's a date, an optional "Next step" field appears, for what needs doing. Removing the date removes the next step.
+- **ACT-2** The form is open and ready at the top of each timeline. A follow-up date can be picked or set with one click: Tomorrow, In 3 days or Next week, which is 7 days from today. Once there's a date, an optional "Next step" field appears, for what needs doing. Removing the date removes the next step.
 - **ACT-3** Timelines run newest first by date, then by when each entry was logged.
 - **ACT-4** A contact's timeline also has the activities and stage changes of every deal where they're currently the main contact, each labeled with the deal's name.
-- **ACT-5** A follow-up is upcoming until its date has passed, then overdue, until it's marked done. It can be marked done, or not done, from the dashboard and the timeline.
+- **ACT-5** A follow-up is upcoming until its date has passed, then overdue, until it's marked done. It can be marked done, or not done, from the dashboard and the timeline. Marking one done on the dashboard takes it off the list, so the message has an Undo button for 10 seconds.
 - **ACT-6** Activities can be edited and deleted from the timeline. Deleting asks first.
 
 ### Dashboard
@@ -105,7 +107,7 @@ These were open concerns, now settled. The first and fourth add to what `docs/in
 | Recent activity | The latest 10 activities and stage changes |
 
 - "Last 12 months" means this month and the 11 before it. Months with nothing in them show zero.
-- The funnel covers open deals, plus deals won or lost in the last 12 months. An open or Won deal counts in its current stage and every stage before it. A Lost deal counts up to the stage it was in just before it was lost, or only in New if it was added as Lost.
+- The funnel covers open deals, plus deals won or lost in the last 12 months. An open or Won deal counts in its current stage and every stage before it. A Lost deal counts up to the stage it was in just before it was lost, or only in New if it was added as Lost. If that stage was Won, it counts up to Negotiation, because Won is only for deals that are still won.
 - A deal with no value counts as $0.
 - Expected revenue is added up exactly and rounded once, at the end, with halves rounded up. The dashboard and the board use the same rule, so they always agree.
 
@@ -162,6 +164,7 @@ Both servers listen only on `127.0.0.1`. If a port is taken, startup stops and s
 |---|---|
 | Pages, data | React Router, TanStack Query |
 | Tables | TanStack Table 9 |
+| Long pipeline columns | TanStack Virtual, which draws only the cards in view. The drag library recommends this above 500 cards |
 | Charts | Recharts 3 |
 | Board | `@hello-pangea/dnd`, made for this kind of board, with keyboard support. `@dnd-kit/core` was last released in 2024, and its replacement hasn't reached version 1 |
 | Dialogs, pickers, dates | React Aria Components |
@@ -169,7 +172,7 @@ Both servers listen only on `127.0.0.1`. If a port is taken, startup stops and s
 | Styling, icons, fonts | Tailwind CSS 4, Lucide, Fontsource (fonts bundled, so they work offline) |
 | Starting both servers | concurrently |
 
-TanStack Table 9 and TypeScript 7 are recent major versions, so check their current documentation when building.
+Use TypeScript 6.0, not 7: `typescript-eslint`, the usual tool for checking TypeScript code, doesn't support 7 yet. TanStack Table 9 is a recent major version, so check its current documentation when building.
 
 ### Data
 
@@ -224,7 +227,7 @@ What to keep from it:
 
 - Narrow navigation on the left, with an icon and a label for each section.
 - The dashboard opens with the sentence in large type. Follow-ups are on the left at reading size, with recent activity below them. The figures and charts are on the right.
-- Follow-ups are grouped under Overdue, Today, This week, Next week and Later. A group with nothing in it is left out.
+- Follow-ups are grouped under Overdue, Today, This week, Next week and Later. Weeks run Monday to Sunday. A group with nothing in it is left out.
 - Color stays quiet. On these two screens, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
 - Pipeline cards are small and all the same height: name, then organization, then value, probability and close date on one line.
 - When a name doesn't fit on a card, it's shortened, and the full name shows on hover.
