@@ -1,3 +1,3 @@
-The MVP is in the Plan stage. `docs/intent.md` has been updated with the answers from the interview. There is no code yet.
+The MVP is in the Design stage. `docs/intent.md` is agreed, and the concerns in `docs/spec.md` have been answered. There is no code yet.
 
-Next: write `docs/spec.md`.
+Next: make the dashboard and pipeline mockups in `docs/mockups/`.
