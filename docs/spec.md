@@ -214,13 +214,29 @@ Each change is one transaction, so a move to Won saves the stage, date, probabil
 
 ## Design: how it looks
 
-The mockups will settle the composition. These rules apply to all of them.
+### Chosen mockup: Day sheet
+
+The look to build is `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it.
+
+**Why:** it shows the most information at once. Follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen, where the other two fit about 4. The cost is that it's the least colorful of the three.
+
+What to keep from it:
+
+- Narrow navigation on the left, with an icon and a label for each section.
+- The dashboard opens with the sentence in large type. Follow-ups are on the left at reading size, with recent activity below them. The figures and charts are on the right.
+- Follow-ups are grouped under Overdue, Today, This week, Next week and Later. A group with nothing in it is left out.
+- Color stays quiet. On these two screens, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
+- Pipeline cards are small and all the same height: name, then organization, then value, probability and close date on one line.
+- When a name doesn't fit on a card, it's shortened, and the full name shows on hover.
+
+Where the mockup and the requirements above differ, the requirements win. Its records are invented, and its buttons and dragging don't work. The other two mockups, Flow and Blocks, were not chosen.
 
 ### Color
 
 | Use | Color |
 |---|---|
 | Page, panels | `#F0F4F5`, white. Panels are rounded, with no outline |
+| Pipeline columns, behind the cards | `#E3EAEC` |
 | Text, quieter text | Midnight `#073B4C`, `#4A6B78` |
 | Main button | Sea Green `#06D6A0` with Midnight text. One per screen area |
 | New, and Lead | Sea Green, Midnight text |
@@ -253,28 +269,27 @@ A stage has the same color on every screen. All the small-text pairs above reach
 Dashboard:
 
 ```
-Dashboard                                              Thursday, Dec 31, 2026
-3 follow-ups are overdue and 2 deals are running late.
+[nav]  Thursday, Dec 31, 2026
+       4 follow-ups are overdue and 3 deals are running late.
 
-[ Revenue won     ] [ Open pipeline   ] [ Expected revenue ] [ Win rate       ]
-[ this month      ] [ 24 open, 2 late ] [                  ] [ last 12 months ]
-
-[ Revenue won by month (line)             ] [ Deals won by month (bars)       ]
-
-[ Open pipeline by stage                  ] [ Sales funnel                    ]
-
-[ Follow-ups: overdue, then upcoming      ] [ Recent activity                 ]
+       [ Follow-ups             ] [ Revenue won this month | Revenue won by month  ]
+       [   Overdue              ] [ Open pipeline          | (line)                ]
+       [   Today                ] [ Expected revenue       |                       ]
+       [   Next week            ] [ Win rate               |                       ]
+       [   Show all 11          ] [ Deals won by month     ] [ Open pipeline       ]
+       [ Recent activity        ] [ (bars)                 ] [ by stage            ]
+       [                        ] [ Sales funnel                                   ]
 ```
 
 Pipeline:
 
 ```
-Pipeline          Open $412,000   Expected $172,600                [ Add deal ]
+[nav]  Pipeline                    Open pipeline $525,300   Expected revenue $228,565   [ Add deal ]
 
-New  8      +  Qualified  6 +  Proposal  5 +  Negotiation 5 +  Won  14  +  Lost  7  +
-$96,000        $88,000         $120,000       $108,000         $310,000    $74,000
-$9,600 exp.    $22,000 exp.    $60,000 exp.   $81,000 exp.     ...         ...
-[ card ]       [ card ]        [ card  Late]  [ card ]         [ card ]    [ card ]
+       New  8        +  Qualified  6  +  Proposal  5   +  Negotiation  5  +  Won  20   +  Lost  12  +
+       $136,800         $106,000         $129,000         $153,500           $415,500     $233,000
+       $13,680 expected $31,900 expected $64,500 expected $118,485 expected  ...          ...
+       [ card ]         [ card   Late ]  [ card ]         [ card ]           [ card ]     [ card ]
 ```
 
 Contact or deal page:

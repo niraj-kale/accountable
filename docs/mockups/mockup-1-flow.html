@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable, mockup 1: Flow</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Flow: the sales funnel is one wide river of value, and the board's headings carry the same current. */
+  .wrap { max-width: 1520px; margin: 0 auto; padding: 0 32px; }
+  .top { display: flex; align-items: center; gap: 36px; height: 76px; }
+  .brand { font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
+  .top nav { display: flex; gap: 4px; }
+  .top nav a { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; font-weight: 500; color: var(--quiet); }
+  .top nav a:hover { background: var(--well); color: var(--ink); }
+  .top nav a[aria-current] { background: var(--ink); color: #fff; }
+  .top .main-button { margin-left: auto; border-radius: 999px; }
+
+  .panel { background: #fff; border-radius: 20px; padding: 24px 28px; }
+  .panel h2 { font-size: 18px; }
+  .sub { color: var(--quiet); font-size: 14px; }
+
+  .lead { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 20px 0 26px; }
+  .lead h1 { font-size: 42px; line-height: 1.1; letter-spacing: -.01em; }
+  .lead time { color: var(--quiet); white-space: nowrap; font-size: 14px; }
+
+  .figures { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 32px; padding-bottom: 30px; }
+  .figures dt { font-weight: 500; }
+  .figures dd { margin: 0; }
+  .figures dd > .n { font-size: 34px; font-weight: 600; letter-spacing: -.05em; line-height: 1.25; }
+
+  .river { padding-bottom: 22px; margin-bottom: 20px; }
+  .river header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .river svg { display: block; }
+  .river svg .stage-name { font: 600 15px "Instrument Sans", sans-serif; }
+  .river svg .stage-value { font-size: 19px; font-weight: 600; letter-spacing: -.03em; }
+  .river svg .carry { font-size: 17px; font-weight: 600; }
+  .river svg .carry-note { font: 400 12.5px "Instrument Sans", sans-serif; fill: var(--ink); }
+  .open-row { position: relative; height: 104px; margin-top: 18px; }
+  .open-row > div { position: absolute; top: 0; }
+  .open-row h3 { font-size: 13px; font-weight: 500; color: var(--quiet); }
+  .open-row .n { font-size: 15px; font-weight: 600; }
+  .open-row .bar { height: 14px; border-radius: 5px; margin: 7px 0 8px; overflow: hidden; }
+  .open-row .bar i { display: block; height: 100%; }
+  .open-row p { font-size: 13px; color: var(--quiet); }
+  .open-row p .n { font-size: 13px; font-weight: 500; color: var(--ink); }
+
+  .two { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; margin-bottom: 20px; }
+  .two .panel { min-width: 0; }
+  .chart { margin-top: 12px; }
+
+  .list li { display: grid; align-items: center; gap: 14px; padding: 11px 0; }
+  .follow li { grid-template-columns: 24px 1fr auto; }
+  .tick-box { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #708A95; }
+  .tick-box:hover { background: var(--green); border-color: var(--green); }
+  .list strong { font-weight: 600; display: block; }
+  .list small { font-size: 13.5px; color: var(--quiet); display: block; }
+  .when { font-size: 13px; text-align: right; color: var(--quiet); }
+  .more { margin-top: 10px; color: var(--link); font-weight: 600; }
+  .more:hover { text-decoration: underline; }
+  .acts li { grid-template-columns: 34px 1fr auto; padding: 7px 0; }
+  .badge { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--page); }
+  .foot { height: 28px; }
+
+  /* Pipeline */
+  .board-top { display: flex; align-items: flex-end; gap: 48px; padding: 12px 0 22px; }
+  .board-top h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin-right: auto; }
+  .board-top dt { color: var(--quiet); font-size: 14px; }
+  .board-top dd { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.05em; line-height: 1.15; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: calc(100vh - 76px - 84px); min-height: 520px; column-gap: 0; }
+  .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .chev { flex: none; height: 98px; padding: 13px 8px 0 28px; margin-right: -10px; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%); }
+  .col:first-child .chev { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); border-radius: 16px 0 0 16px; padding-left: 20px; }
+  .col:last-child .chev { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 16px 50%); border-radius: 0 16px 16px 0; margin-right: 0; }
+  .chev h2 { font-size: 15px; display: flex; gap: 8px; }
+  .chev h2 .n { font-weight: 500; }
+  .chev b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -.04em; line-height: 1.35; }
+  .chev small { font-size: 12.5px; }
+  .cards { overflow-y: auto; padding: 10px 12px 80px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; scrollbar-width: none; }
+  .col:last-child .cards { padding-right: 0; }
+  .add { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border-radius: 10px; background: var(--well); font-weight: 500; font-size: 14px; }
+  .add:hover { background: var(--mist); }
+  .deal { background: #fff; border-radius: 14px; padding: 13px 14px; height: 124px; display: flex; flex-direction: column; cursor: grab; }
+  .deal strong { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+  .deal small { font-size: 13px; color: var(--quiet); }
+  .deal .money { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; }
+  .deal .money b { font-size: 16px; font-weight: 600; letter-spacing: -.03em; }
+  .deal .money span { font-size: 13px; }
+  .deal .date { display: flex; justify-content: space-between; align-items: center; height: 20px; margin-top: 3px; font-size: 12.5px; color: var(--quiet); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Accountable</div>
+    <nav aria-label="Sections"></nav>
+    <button class="main-button"></button>
+  </header>
+
+  <main data-view="dashboard">
+    <div class="lead"><h1 class="serif"></h1><time datetime="2026-12-31">Thursday, <span class="n">Dec 31, 2026</span></time></div>
+    <dl class="figures"></dl>
+    <section class="panel river">
+      <header><h2>Sales funnel</h2><p class="sub">Value that reached each stage, over the last 12 months</p></header>
+      <div id="river"></div>
+      <div class="open-row"></div>
+    </section>
+    <div class="two">
+      <section class="panel"><h2>Revenue won by month</h2><div class="chart" id="line"></div></section>
+      <section class="panel"><h2>Deals won by month</h2><div class="chart" id="cols"></div></section>
+    </div>
+    <div class="two">
+      <section class="panel"><h2>Follow-ups</h2><ul class="list follow"></ul><button class="more"></button></section>
+      <section class="panel"><h2>Recent activity</h2><ul class="list acts"></ul></section>
+    </div>
+    <div class="foot"></div>
+  </main>
+
+  <main data-view="pipeline" hidden>
+    <div class="board-top"><h1>Pipeline</h1><dl></dl><dl></dl></div>
+    <div class="board"></div>
+    <div class="toast" role="status"></div>
+  </main>
+</div>
+
+<script src="shared/data.js"></script>
+<script>
+const $ = s => document.querySelector(s), { fig, usd, esc, icon, short } = M;
+
+$('.top nav').innerHTML = M.nav();
+$('.top .main-button').innerHTML = icon('plus') + 'Add deal';
+$('.lead h1').textContent = M.sentence;
+
+const figure = (k, v, note) => `<div><dt>${k}</dt><dd><div class="n">${v}</div><div class="sub">${note}</div></dd></div>`;
+$('.figures').innerHTML =
+  figure('Revenue won this month', usd(fig.month), `<span class="n">${usd(fig.lastMonth)}</span> last month`) +
+  figure('Open pipeline', usd(fig.open), `${fig.openCount} open deals, ${fig.late} late`) +
+  figure('Expected revenue', usd(fig.expected), 'Value times probability of close') +
+  figure('Win rate', fig.winRate + '%', `${fig.wonCount} of ${fig.closedCount} closed in 12 months`);
+
+function river() {
+  const el = $('#river'), W = el.clientWidth, H = 292, top = 58, full = H - top, bw = W * .105;
+  const gap = (W - bw * 5) / 4, max = M.funnel[0].value, mid = top + full / 2;
+  const X = i => i * (bw + gap), hh = f => full * f.value / max;
+  let s = '';
+  M.funnel.forEach((f, i) => {
+    const h = hh(f), x = X(i), next = M.funnel[i + 1];
+    if (next) {
+      const h2 = hh(next), x1 = x + bw + 3, x2 = X(i + 1) - 3, c = (x2 - x1) * .5;
+      s += `<path fill="${f.tint}" d="M${x1},${mid - h / 2}C${x1 + c},${mid - h / 2} ${x2 - c},${mid - h2 / 2} ${x2},${mid - h2 / 2}V${mid + h2 / 2}C${x2 - c},${mid + h2 / 2} ${x1 + c},${mid + h / 2} ${x1},${mid + h / 2}Z"/>`;
+      s += `<text class="carry" x="${(x1 + x2) / 2}" y="${mid}" text-anchor="middle">${next.carried}%</text><text class="carry-note" x="${(x1 + x2) / 2}" y="${mid + 17}" text-anchor="middle">carried on</text>`;
+    }
+    s += `<rect class="block" tabindex="0" data-tip="${f.key}|${usd(f.value)}|reached this stage" x="${x}" y="${mid - h / 2}" width="${bw}" height="${h}" rx="8" fill="${f.fill}"/>`;
+    s += `<text class="stage-name" x="${x}" y="15">${f.key}</text><text class="stage-value" x="${x}" y="39">${usd(f.value)}</text>`;
+  });
+  el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Sales funnel: ${M.funnel.map(f => f.key + ' ' + usd(f.value)).join(', ')}">${s}</svg>`;
+
+  const maxOpen = Math.max(...M.byStage.slice(0, 4).map(b => b.value)), cell = Math.min(gap + bw - 28, 300);
+  $('.open-row').innerHTML = M.byStage.slice(0, 5).map((b, i) => {
+    const wd = b.key === 'Won' ? bw : cell * b.value / maxOpen;
+    return b.key === 'Won'
+      ? `<div style="left:${X(i)}px"><h3>Won</h3><div class="n" style="margin-top:4px">${b.count} deals</div><p>in 12 months</p></div>`
+      : `<div style="left:${X(i)}px;width:${cell}px"><h3>Open in ${b.key}</h3><div class="bar" style="width:${wd}px;background:${b.tint}"><i style="width:${100 * b.expected / b.value}%;background:${b.fill}"></i></div><div class="n">${usd(b.value)}</div><p><span class="n">${usd(b.expected)}</span> expected</p></div>`;
+  }).join('');
+}
+
+$('.follow').innerHTML = M.followUps.slice(0, 8).map(f => `<li><button class="tick-box" aria-label="Mark done: ${esc(f.what)}"></button><div><strong>${esc(f.what)}</strong><small>${esc(f.who)}, ${esc(f.org)}</small></div><div class="when">${f.overdue ? `<span class="late">${icon('clock', 12)}Overdue</span><br>` : ''}<span class="n">${M.day(f.due)}</span></div></li>`).join('');
+$('.more').textContent = `Show all ${M.followUps.length} follow-ups`;
+$('.acts').innerHTML = M.recent.map(a => `<li><span class="badge">${icon(a.type)}</span><div><strong>${esc(a.what)}</strong><small>${esc(a.who)}, ${esc(a.org)}</small></div><span class="when n">${M.day(a.date)}</span></li>`).join('');
+
+const [t1, t2] = document.querySelectorAll('.board-top dl');
+t1.innerHTML = `<dt>Open pipeline</dt><dd class="n">${usd(fig.open)}</dd>`;
+t2.innerHTML = `<dt>Expected revenue</dt><dd class="n">${usd(fig.expected)}</dd>`;
+$('.board').innerHTML = M.byStage.map(b => `<section class="col">
+  <div class="chev" style="background:${b.deep};color:${b.ink}"><h2>${b.key}<span class="n">${b.count}</span></h2><b class="n">${usd(b.value)}</b><small><span class="n">${usd(b.expected)}</span> expected</small></div>
+  <div class="cards"><button class="add" aria-label="Add deal in ${b.key}">${icon('plus', 15)}Add deal</button>${b.deals.map(d => `<article class="deal" tabindex="0"><strong class="cut">${esc(d.name)}</strong><small class="cut">${esc(d.org)}</small><div class="money n"><b>${usd(d.value)}</b><span>${d.p}%</span></div><div class="date"><span class="n">${short(d.close)}</span>${d.late ? `<span class="late">${icon('clock', 12)}Late</span>` : ''}</div></article>`).join('')}</div></section>`).join('');
+$('.toast').innerHTML = `<span>Cedar Mill Brewing support contract won. Theo Marsh is now a customer.</span><button>Undo</button>`;
+
+M.start(v => { if (v === 'dashboard') { river(); M.line($('#line'), { h: 270, area: '#06D6A0', areaOpacity: .16 }); M.columns($('#cols'), { h: 270 }); } });
+</script>
+</body>
+</html>

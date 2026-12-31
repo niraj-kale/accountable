@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable, mockup 2: Day sheet</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Day sheet: today's work comes first, at reading size. The figures sit beside it, quiet and dense. */
+  body { display: grid; grid-template-columns: 92px minmax(0, 1fr); font-size: 14.5px; }
+  .rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 0; }
+  .rail .brand { width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--green); display: grid; place-items: center; margin-bottom: 18px; }
+  .rail nav { display: grid; gap: 6px; }
+  .rail nav a { display: grid; justify-items: center; gap: 5px; width: 84px; padding: 10px 0 8px; border-radius: 12px; font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .rail nav a:hover { background: var(--well); }
+  .rail nav a[aria-current] { background: #fff; color: var(--ink); font-weight: 600; }
+
+  .page { padding: 26px 32px 32px 12px; max-width: 1560px; }
+  .panel { background: #fff; border-radius: 12px; padding: 20px 22px; min-width: 0; }
+  .panel h2 { font-size: 16px; }
+  .sub { color: var(--quiet); font-size: 13.5px; }
+
+  .lead { padding: 4px 0 26px; }
+  .lead time { color: var(--quiet); }
+  .lead h1 { font-size: 54px; line-height: 1.04; letter-spacing: -.015em; margin-top: 4px; }
+
+  .sheet { display: grid; grid-template-columns: minmax(400px, 9fr) 16fr; gap: 16px; align-items: stretch; }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .agenda h3 { font-size: 14px; margin: 18px 0 4px; display: flex; justify-content: space-between; }
+  .agenda h3 .n { font-weight: 500; }
+  .agenda h3.hot { color: var(--alert-deep); }
+  .agenda li { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; padding: 9px 0; align-items: start; }
+  .agenda strong { font-size: 16.5px; line-height: 1.3; font-weight: 600; display: block; letter-spacing: -.005em; }
+  .agenda small { font-size: 13.5px; color: var(--quiet); }
+  .agenda .due { font-size: 13px; padding-top: 3px; text-align: right; }
+  .box { width: 22px; height: 22px; border: 2px solid #708A95; border-radius: 7px; margin-top: 1px; }
+  .box:hover { background: var(--green); border-color: var(--green); }
+  .more { margin-top: 12px; font-weight: 600; color: var(--link); }
+  .more:hover { text-decoration: underline; }
+
+  .acts { flex: 1; }
+  .acts li { display: grid; grid-template-columns: 16px 1fr auto; gap: 12px; padding: 7.5px 0; align-items: start; }
+  .acts ul { margin-top: 8px; }
+  .acts .i { margin-top: 3px; color: var(--quiet); }
+  .acts small { font-size: 13px; color: var(--quiet); display: block; }
+  .acts .n { font-size: 12.5px; color: var(--quiet); padding-top: 2px; }
+
+  .money { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 28px; }
+  .money dl { display: grid; gap: 16px; align-content: space-between; }
+  .money dt { font-size: 13.5px; font-weight: 500; }
+  .money dd { margin: 0; }
+  .money dd .big { font-size: 25px; font-weight: 600; letter-spacing: -.045em; line-height: 1.25; }
+  .money dd .sub { font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .stages { display: grid; gap: 28px; margin-top: 18px; }
+  .stages .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .stages .n { font-size: 14px; font-weight: 600; }
+  .stages .bar { height: 12px; border-radius: 4px; margin: 5px 0 3px; overflow: hidden; }
+  .stages .bar i { display: block; height: 100%; }
+  .stages small { font-size: 13px; color: var(--quiet); }
+  .stages small .n { font-size: 13px; font-weight: 500; }
+
+  .funnel { flex: 1; display: flex; flex-direction: column; }
+  .funnel ol { flex: 1; display: grid; margin-top: 14px; gap: 3px; min-height: 230px; }
+  .funnel li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 176px; align-items: center; gap: 16px; }
+  .funnel .mid { height: 100%; display: flex; justify-content: center; }
+  .funnel .mid i { display: block; height: 100%; max-height: 56px; align-self: center; border-radius: 5px; }
+  .funnel .nums { text-align: right; font-size: 14px; font-weight: 600; }
+  .funnel .nums small { display: block; font: 400 13px "Instrument Sans", sans-serif; color: var(--quiet); }
+
+  /* Pipeline */
+  .board-top { display: flex; align-items: flex-end; gap: 40px; margin-bottom: 16px; }
+  .board-top h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin-right: auto; }
+  .board-top dl { text-align: right; }
+  .board-top dt { font-size: 13px; color: var(--quiet); }
+  .board-top dd { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.045em; line-height: 1.2; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; height: calc(100vh - 124px); min-height: 500px; }
+  .col { background: var(--well); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .col header { padding: 12px 8px 10px 12px; }
+  .col h2 { font-size: 14.5px; display: flex; align-items: center; gap: 7px; }
+  .col h2 i { width: 11px; height: 11px; border-radius: 4px; flex: none; }
+  .col h2 .n { font-weight: 500; color: var(--quiet); }
+  .col h2 button { margin-left: auto; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .col h2 button:hover { background: var(--mist); }
+  .col .total { font-size: 15px; font-weight: 600; letter-spacing: -.03em; }
+  .col header small { font-size: 12.5px; color: var(--quiet); }
+  .cards { overflow-y: auto; padding: 0 6px 76px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; scrollbar-width: none; }
+  .deal { background: #fff; border-radius: 9px; padding: 9px 10px; height: 80px; display: flex; flex-direction: column; cursor: grab; }
+  .deal strong { font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .deal small { font-size: 12.5px; line-height: 1.35; color: var(--quiet); }
+  .deal .facts { margin-top: auto; display: grid; grid-template-columns: 1fr auto 1fr; font-size: 12.5px; align-items: center; letter-spacing: -.03em; }
+  .deal .facts b { font-weight: 600; font-size: 13px; }
+  .deal .facts > :last-child { justify-self: end; }
+  .deal .who { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .deal .late { padding: 2px 5px; }
+  .deal .was { color: var(--alert-deep); font-weight: 600; }
+</style>
+</head>
+<body>
+<aside class="rail">
+  <div class="brand" role="img" aria-label="Accountable"></div>
+  <nav aria-label="Sections"></nav>
+</aside>
+
+<main class="page" data-view="dashboard">
+  <div class="lead"><time datetime="2026-12-31">Thursday, <span class="n">Dec 31, 2026</span></time><h1 class="serif"></h1></div>
+  <div class="sheet">
+    <div class="stack">
+      <section class="panel agenda"><h2>Follow-ups</h2><div id="agenda"></div><button class="more"></button></section>
+      <section class="panel acts"><h2>Recent activity</h2><ul></ul></section>
+    </div>
+    <div class="stack">
+      <section class="panel money"><dl></dl><div><h2>Revenue won by month</h2><div id="line" style="margin-top:8px"></div></div></section>
+      <div class="pair">
+        <section class="panel"><h2>Deals won by month</h2><div id="cols" style="margin-top:12px"></div></section>
+        <section class="panel"><h2>Open pipeline by stage</h2><div class="stages"></div></section>
+      </div>
+      <section class="panel funnel"><h2>Sales funnel</h2><p class="sub">Value that reached each stage, over the last 12 months</p><ol></ol></section>
+    </div>
+  </div>
+</main>
+
+<main class="page" data-view="pipeline" hidden>
+  <div class="board-top"><h1>Pipeline</h1><dl></dl><dl></dl><button class="main-button"></button></div>
+  <div class="board"></div>
+  <div class="toast" role="status"></div>
+</main>
+
+<script src="shared/data.js"></script>
+<script>
+const $ = s => document.querySelector(s), { fig, usd, esc, icon, short } = M;
+
+$('.rail nav').innerHTML = M.nav(20);
+$('.rail .brand').innerHTML = icon('check', 22);
+$('.lead h1').textContent = M.sentence;
+
+const group = (title, list, hot) => `<h3${hot ? ' class="hot"' : ''}>${title}<span class="n">${list.length}</span></h3><ul>${list.map(f => `<li><button class="box" aria-label="Mark done: ${esc(f.what)}"></button><div><strong>${esc(f.what)}</strong><small>${esc(f.who)}, ${esc(f.org)}</small></div><div class="due"><span class="n">${short(f.due)}</span>${f.overdue ? `<br><small>${M.daysLate(f.due)} ${M.daysLate(f.due) === 1 ? 'day' : 'days'} late</small>` : ''}</div></li>`).join('')}</ul>`;
+const shown = M.followUps.slice(0, 8);
+$('#agenda').innerHTML = group('Overdue', shown.filter(f => f.overdue), true) + group('Today', shown.filter(f => f.due === '2026-12-31')) + group('Next week', shown.filter(f => f.due > '2026-12-31'));
+$('.more').textContent = `Show all ${M.followUps.length} follow-ups`;
+$('.acts ul').innerHTML = M.recent.map(a => `<li>${icon(a.type)}<div>${esc(a.what)}<small>${esc(a.who)}, ${esc(a.org)}</small></div><span class="n">${M.day(a.date)}</span></li>`).join('');
+
+const figure = (k, v, note) => `<div><dt>${k}</dt><dd><div class="big n">${v}</div><div class="sub">${note}</div></dd></div>`;
+$('.money dl').innerHTML =
+  figure('Revenue won this month', usd(fig.month), `<span class="n">${usd(fig.lastMonth)}</span> last month`) +
+  figure('Open pipeline', usd(fig.open), `${fig.openCount} open deals, ${fig.late} late`) +
+  figure('Expected revenue', usd(fig.expected), 'Value times probability') +
+  figure('Win rate', fig.winRate + '%', `${fig.wonCount} of ${fig.closedCount} closed in 12 months`);
+
+const openStages = M.byStage.slice(0, 4), maxOpen = Math.max(...openStages.map(b => b.value));
+$('.stages').innerHTML = openStages.map(b => `<div><div class="row"><span>${b.key}</span><span class="n">${usd(b.value)}</span></div><div class="bar" style="width:${100 * b.value / maxOpen}%;background:${b.tint}"><i style="width:${100 * b.expected / b.value}%;background:${b.fill}"></i></div><small><span class="n">${usd(b.expected)}</span> expected from ${b.count} deals</small></div>`).join('');
+$('.funnel ol').innerHTML = M.funnel.map(f => `<li><span>${f.key}</span><div class="mid"><i style="width:${100 * f.value / M.funnel[0].value}%;background:${f.fill}" data-tip="${f.key}|${usd(f.value)}|reached this stage"></i></div><div class="nums n">${usd(f.value)}<small>${f.carried ? f.carried + '% carried on' : 'All deals'}</small></div></li>`).join('');
+
+const [t1, t2] = document.querySelectorAll('.board-top dl');
+t1.innerHTML = `<dt>Open pipeline</dt><dd class="n">${usd(fig.open)}</dd>`;
+t2.innerHTML = `<dt>Expected revenue</dt><dd class="n">${usd(fig.expected)}</dd>`;
+$('.board-top .main-button').innerHTML = icon('plus') + 'Add deal';
+$('.board').innerHTML = M.byStage.map(b => `<section class="col">
+  <header><h2><i style="background:${b.fill}"></i>${b.key}<span class="n">${b.count}</span><button aria-label="Add deal in ${b.key}">${icon('plus', 17)}</button></h2><div class="total n">${usd(b.value)}</div><small><span class="n">${usd(b.expected)}</span> expected</small></header>
+  <div class="cards">${b.deals.map(d => `<article class="deal" tabindex="0"><strong class="cut">${esc(d.name)}</strong><div class="who"><small class="cut">${esc(d.org)}</small>${d.late ? `<span class="late">${icon('clock', 11)}Late</span>` : ''}</div><div class="facts n"><b>${usd(d.value)}</b><span>${d.p}%</span><span${d.late ? ' class="was"' : ''}>${short(d.close)}</span></div></article>`).join('')}</div></section>`).join('');
+$('.toast').innerHTML = `<span>Cedar Mill Brewing support contract won. Theo Marsh is now a customer.</span><button>Undo</button>`;
+
+M.start(v => { if (v === 'dashboard') { M.line($('#line'), { h: 350 }); M.columns($('#cols'), { h: 330, bar: 16 }); } });
+</script>
+</body>
+</html>
