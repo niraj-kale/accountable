@@ -44,7 +44,7 @@ There are four kinds of record:
 - **GEN-9** The app asks before losing what was typed: on closing a form, following a link, using the browser's Back button, or closing or refreshing the tab. In a dialog, any change counts, a half-typed date included. In the form for logging an activity, only a typed description or next step counts.
 - **GEN-10** A page that can't load says why and offers "Try again". An address with nothing there says "Page not found", and a record that has gone says it no longer exists.
 - **GEN-11** "Today" comes from the computer's clock. An app left open picks up a new day within a minute, or when its window is used again, and loads everything afresh.
-- **GEN-12** Every page has a toggle between light and dark mode. Light is the default, whatever the device is set to. The browser remembers the choice, so it's still there after a reload. Each browser keeps its own, `127.0.0.1` and `localhost` count separately, and `npm run seed` and `npm run clear` leave it alone. Charts, dialogs and messages follow the mode.
+- **GEN-12** Every page has a toggle between light and dark mode. Light is the default, whatever the device is set to. The browser remembers the choice, so it's still there after a reload, and a page in dark mode doesn't show light first. Each browser keeps its own, `127.0.0.1` and `localhost` count separately, and `npm run seed` and `npm run clear` leave it alone. Charts, dialogs and messages follow the mode.
 
 ### Forms
 
@@ -202,7 +202,7 @@ Both servers listen only on `127.0.0.1`. If a port is taken, startup stops and s
 - Loading and saving still run when the browser says it's offline. FastAPI's `/docs` pages are off, because they load from another site.
 - `pipeline.py` is the only code that changes a deal's stage or place, or a contact's status after a win.
 - `Board.tsx` is the only file that imports the drag library.
-- `theme.css` is the only file with color codes.
+- `theme.css` is the only file with color codes. It holds both modes' colors as tokens, and no screen styles dark mode for itself.
 
 ### Libraries
 
@@ -272,7 +272,7 @@ Each change is one transaction, so a move to Won saves the stage, date, probabil
 
 The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It has a light and a dark mode (GEN-12), for a laptop or desktop screen. The mockup shows light mode.
 
-- Narrow navigation on the left, with an icon and a label for each section. The light and dark toggle is at the bottom of it.
+- Narrow navigation on the left, with an icon and a label for each section. The light and dark toggle is at the bottom of it, with an icon and a label naming the mode it switches to: "Dark mode" or "Light mode". The logo keeps its Midnight square in both modes.
 - The dashboard opens with the sentence in large type. Follow-ups are on the left at reading size, with recent activity below them. The figures and charts are on the right.
 - Color stays quiet. On the dashboard and pipeline, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
 - Pipeline cards are small and all the same height, with three lines: name, then organization and probability, then value and close date.
@@ -297,6 +297,8 @@ Where the mockup and this document differ, this document wins. The mockup's reco
 | Late, overdue, errors, delete | Raspberry `#EF476F`. With small text: `#C2224C`, white text | The same. Raspberry text on a dark background is `#FF7A96` |
 | Links | `#0E7497` | `#4FC3E8` |
 | Field outlines | `#708A95` | The same |
+| Messages, chart tooltips, and the chosen filter, type or date | Midnight, white text | Sea Mist, Midnight text |
+| Calendars and pick lists | White | `#0D3644`, to stand out from a black panel or dialog |
 
 In each mode, a stage has the same color on every screen. Cerulean and Raspberry are darkened behind small text and on buttons, because white on the exact colors has a contrast of 4.0 and 3.6. In both modes, all the small-text pairs above reach at least 4.5. Charts, icons and large areas use the exact colors.
 
@@ -310,7 +312,7 @@ In each mode, a stage has the same color on every screen. Cerulean and Raspberry
 
 - Charts of won deals use the Won color: Midnight, or Sea Mist in dark mode. A Sea Green line would be too faint on white, with a contrast of 1.9. The revenue line has a light fill, and marks this month with a dot and its total.
 - Sea Green, Marigold and Coral are pale against white, and Marigold and Coral look alike. So every stage in a chart has its name and value written beside it, with a gap between neighbors.
-- In each open stage's bar, the part that's expected is in the stronger color.
+- In each open stage's bar, the part that's expected is in the stronger color. In dark mode the rest of the bar is a dim shade of that color, so the expected part still stands out.
 - Hovering over a month, or reaching it with the arrow keys, shows exact figures. Grid lines are faint, and no chart has two vertical scales.
 - Each chart's figures can also be read by a screen reader.
 
