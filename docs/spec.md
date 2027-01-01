@@ -50,7 +50,7 @@ There are four kinds of record:
 - **FORM-1** Adding and editing open in a dialog over the page. The first field is ready to type in, and Enter saves, once however often it's pressed. In notes, Enter starts a new line and Ctrl or Cmd with Enter saves. A problem is shown beside its field.
 - **FORM-2** Names can be up to 200 characters, notes and activity descriptions 5,000, and other text 300. Spaces at either end are removed, and text that is only spaces counts as empty.
 - **FORM-3** A value is whole US dollars from 0 to 999,999,999, typed as `48000`, `48,000` or `$48,000`. Cents are refused. A probability is a whole number from 0 to 100.
-- **FORM-4** A date is typed a part at a time or picked from a calendar, and is from 2000 to 2100. An unfinished date, or a day that doesn't exist, is refused. A button to clear it appears as soon as any part is typed.
+- **FORM-4** A date is typed a part at a time or picked from a calendar, and is from 2000 to 2100. An unfinished date, or a day that doesn't exist, is refused. Leaving the box moves such a day to the last one of its month, and the next save says there's no such date, once, so a day nobody has seen is never saved. A button to clear it appears as soon as any part is typed.
 - **FORM-5** A website gets `https://` added if it has no scheme. Only `http` and `https` addresses that look like a website are accepted.
 - **FORM-6** Two records can have the same name. The app doesn't look for duplicates.
 
@@ -255,7 +255,7 @@ Each change is one transaction, so a move to Won saves the stage, date, probabil
 
 ### Testing
 
-`npm test` runs type checks, unit tests with Vitest and pytest, and end-to-end tests with Playwright in Chrome.
+`npm test` runs type checks, unit tests with Vitest and pytest, and end-to-end tests with Playwright in Chrome. Unit test coverage under 80% fails it, on either side. `npm run check` adds formatting, lint, type and secret checks to it.
 
 - The database's location, both ports, the date and Vite's cache can be set with `ACCOUNTABLE_DB`, `ACCOUNTABLE_API_PORT`, `ACCOUNTABLE_WEB_PORT`, `ACCOUNTABLE_TODAY` and `ACCOUNTABLE_VITE_CACHE`, so tests use their own and can run while the app is open.
 - Rules that depend on "today" take it as an input, so month ends and late dates can be tested.

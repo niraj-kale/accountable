@@ -1,6 +1,6 @@
 """Puts the app together."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
@@ -16,7 +16,7 @@ def create_app() -> FastAPI:
     db = Database(settings.load().db_path)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         store.prepare(db, rules.today())
         yield
         db.close()

@@ -16,20 +16,40 @@ let nextId = 1
 function deal(name: string, stage: StageName, position: number, more: Partial<Deal> = {}): Deal {
   const probability = STAGES.find((s) => s.name === stage)!.probability
   return {
-    id: nextId++, name, stage, position, probability, value: 1000, close_date: null, late: false,
-    organization_id: null, organization_name: null, main_contact_id: null, main_contact_name: null, ...more,
+    id: nextId++,
+    name,
+    stage,
+    position,
+    probability,
+    value: 1000,
+    close_date: null,
+    late: false,
+    organization_id: null,
+    organization_name: null,
+    main_contact_id: null,
+    main_contact_name: null,
+    ...more,
   }
 }
 
 function board() {
-  const deals = [deal('A', 'New', 0), deal('B', 'New', 1), deal('C', 'New', 2), deal('X', 'Proposal', 0), deal('Y', 'Proposal', 1)]
+  const deals = [
+    deal('A', 'New', 0),
+    deal('B', 'New', 1),
+    deal('C', 'New', 2),
+    deal('X', 'Proposal', 0),
+    deal('Y', 'Proposal', 1),
+  ]
   const id = (name: string) => deals.find((d) => d.name === name)!.id
   const move = (name: string, toStage: StageName, before: string | null) =>
     applyMove(deals, { dealId: id(name), toStage, beforeId: before && id(before) ? id(before) : null }, STAGES, TODAY)
   return { deals, id, move }
 }
 
-const names = (deals: Deal[], stage: StageName) => columns(deals, STAGES)[stage].map((d) => d.name).join('')
+const names = (deals: Deal[], stage: StageName) => {
+  const column = columns(deals, STAGES)[stage]
+  return column.map((d) => d.name).join('')
+}
 
 describe('where a card lands', () => {
   it.each([
@@ -88,11 +108,17 @@ describe('what a move changes', () => {
   })
 
   it.each(['Won', 'Lost'] as const)('closes today when %s, and is no longer late', (stage) => {
-    expect(moved({ close_date: '2026-10-01', late: true }, 'Proposal', stage)).toMatchObject({ close_date: TODAY, late: false })
+    expect(moved({ close_date: '2026-10-01', late: true }, 'Proposal', stage)).toMatchObject({
+      close_date: TODAY,
+      late: false,
+    })
   })
 
   it('keeps its close date when it goes back to an open stage, and may be late', () => {
-    expect(moved({ close_date: '2026-10-14' }, 'Won', 'Proposal')).toMatchObject({ close_date: '2026-10-14', late: true })
+    expect(moved({ close_date: '2026-10-14' }, 'Won', 'Proposal')).toMatchObject({
+      close_date: '2026-10-14',
+      late: true,
+    })
     expect(moved({ close_date: TODAY }, 'Won', 'Proposal')).toMatchObject({ close_date: TODAY, late: false })
   })
 })

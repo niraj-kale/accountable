@@ -14,10 +14,15 @@ async function check(page: Page, path: string, name: string): Promise<void> {
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
-    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
     expect(sideways, `${path} at ${width} doesn't scroll sideways`).toBeLessThanOrEqual(0)
     expect(await faintText(page), 'text that is hard to read').toEqual([])
-    await page.screenshot({ path: join(root, 'test-results/screens', `${name}-${width}.png`), fullPage: path !== '/pipeline' })
+    await page.screenshot({
+      path: join(root, 'test-results/screens', `${name}-${width}.png`),
+      fullPage: path !== '/pipeline',
+    })
   }
 }
 
@@ -64,7 +69,8 @@ test.describe('with the sample records', () => {
     await checkLabel(2, 'Qualified', colors.Qualified)
     await checkLabel(2, 'Customer', colors.Won)
     await openBoard(page)
-    for (const stage of stages) await expect(column(page, stage).locator('header i'), stage).toHaveCSS('background-color', colors[stage][0])
+    for (const stage of stages)
+      await expect(column(page, stage).locator('header i'), stage).toHaveCSS('background-color', colors[stage][0])
     await openRecord(page, 'Deals', 'Annual renewal')
     for (const stage of stages) {
       const button = page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: stage })
@@ -78,7 +84,11 @@ test.describe('with the sample records', () => {
     await page.waitForLoadState('networkidle')
     const loaded = await page.evaluate(async () => {
       await document.fonts.ready
-      return [...new Set([...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', '')))]
+      return [
+        ...new Set(
+          [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', '')),
+        ),
+      ]
     })
     expect(loaded.sort()).toEqual(['Instrument Sans Variable', 'Instrument Serif', 'JetBrains Mono Variable'])
   })

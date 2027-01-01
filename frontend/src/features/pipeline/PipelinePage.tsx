@@ -34,7 +34,9 @@ function Pipeline({ loaded }: { loaded: Deal[] }) {
     onSaved: (saved) => {
       const { deal, stage_change_id } = saved
       if (stage_change_id === null || (deal.stage !== 'Won' && deal.stage !== 'Lost')) return
-      sayWithUndo(`${deal.name} ${deal.stage.toLowerCase()}.${customerNews(saved)}`, () => undo(deal.id, stage_change_id))
+      sayWithUndo(`${deal.name} ${deal.stage.toLowerCase()}.${customerNews(saved)}`, () =>
+        undo(deal.id, stage_change_id),
+      )
     },
     onFailed: sayProblem,
   })

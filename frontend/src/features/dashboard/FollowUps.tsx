@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { messageOf, request } from '../../api/client'
 import { useRefresh } from '../../api/hooks'
@@ -30,9 +30,13 @@ export function FollowUps({ followUps, onDone }: Props) {
         if (mine.length === 0) return null
         return (
           <section key={group}>
-            <h3 className={`mt-4 mb-1 flex justify-between text-base ${group === 'Overdue' ? 'text-raspberry-deep' : ''}`}>
+            <h3
+              className={`mt-4 mb-1 flex justify-between text-base ${group === 'Overdue' ? 'text-raspberry-deep' : ''}`}
+            >
               {group}{' '}
-              <span className="figures font-medium">{followUps.filter((followUp) => followUp.group === group).length}</span>
+              <span className="figures font-medium">
+                {followUps.filter((followUp) => followUp.group === group).length}
+              </span>
             </h3>
             <ul>
               {mine.map((followUp) => (
@@ -98,12 +102,11 @@ export function useDoneFollowUps(loaded: FollowUp[]) {
   const show = ({ id }: FollowUp) => setDone((before) => new Set([...before].filter((other) => other !== id)))
 
   // Once a new list comes without them they needn't be hidden, and one opened again elsewhere can come back.
-  useEffect(() => {
-    setDone((before) => {
-      const waiting = [...before].filter((id) => loaded.some((followUp) => followUp.id === id))
-      return waiting.length === before.size ? before : new Set(waiting)
-    })
-  }, [loaded])
+  const [list, setList] = useState(loaded)
+  if (list !== loaded) {
+    setList(loaded)
+    setDone((before) => new Set([...before].filter((id) => loaded.some((followUp) => followUp.id === id))))
+  }
 
   const save = async (followUp: FollowUp, isDone: boolean) => {
     await request('PATCH', `/activities/${followUp.id}`, { done: isDone })
@@ -127,5 +130,8 @@ export function useDoneFollowUps(loaded: FollowUp[]) {
       sayProblem(messageOf(error))
     }
   }
-  return { followUps: loaded.filter(({ id }) => !done.has(id)), markDone: (followUp: FollowUp) => void markDone(followUp) }
+  return {
+    followUps: loaded.filter(({ id }) => !done.has(id)),
+    markDone: (followUp: FollowUp) => void markDone(followUp),
+  }
 }

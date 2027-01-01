@@ -129,7 +129,11 @@ def test_a_contact_with_a_new_deal_added_as_won_since_stays_a_customer(client, d
 def test_an_earlier_win_does_not_stop_the_status_going_back(client, db, contact_id):
     """They were set back to a lead by hand after an old win."""
     with db.write() as conn:
-        conn.execute(insert(deals).values(name="Old", stage="Won", probability=100, position=5, main_contact_id=contact_id, close_date=DAY))
+        conn.execute(
+            insert(deals).values(
+                name="Old", stage="Won", probability=100, position=5, main_contact_id=contact_id, close_date=DAY
+            )
+        )
     card = add_deal(db, main_contact_id=contact_id)
     moved = move(client, card, "Won")
     undo(client, card, moved["stage_change_id"])
@@ -159,7 +163,9 @@ def test_undoing_every_win_puts_the_status_back_whatever_the_order(client, db, c
     assert row(db, contacts, contact_id)["status"] == "Qualified"
 
 
-def test_undoing_every_win_puts_the_status_back_when_the_second_deal_is_newer_than_the_first_win(client, db, contact_id):
+def test_undoing_every_win_puts_the_status_back_when_the_second_deal_is_newer_than_the_first_win(
+    client, db, contact_id
+):
     [first] = win_several(client, db, contact_id, 1)
     [second] = win_several(client, db, contact_id, 1)
     undo(client, *first)

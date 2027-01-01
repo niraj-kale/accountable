@@ -22,7 +22,14 @@ function show() {
       {
         path: '/contacts',
         element: (
-          <FormDialog title="Add contact" action="Add contact" defaults={{ name: '', phone: '' }} save={save} onSaved={onSaved} onClose={onClose}>
+          <FormDialog
+            title="Add contact"
+            action="Add contact"
+            defaults={{ name: '', phone: '' }}
+            save={save}
+            onSaved={onSaved}
+            onClose={onClose}
+          >
             <TextField name="name" label="Name" required />
             <TextField name="phone" label="Phone" />
           </FormDialog>
@@ -51,7 +58,7 @@ it('saves what was typed when Enter is pressed, then closes', async () => {
 })
 
 it('saves once, even if Enter is pressed twice', async () => {
-  let finish = (_: unknown) => {}
+  let finish: (saved: unknown) => void = () => {}
   save.mockReturnValue(new Promise((done) => (finish = done)))
   const { user } = show()
   await user.type(nameBox(), 'Maria{Enter}{Enter}')
@@ -62,7 +69,9 @@ it('saves once, even if Enter is pressed twice', async () => {
 })
 
 it('a failed save keeps the text and shows each message beside its field', async () => {
-  save.mockRejectedValueOnce(new ApiError(422, 'Check the highlighted fields.', { phone: 'Use 300 characters or fewer.' }))
+  save.mockRejectedValueOnce(
+    new ApiError(422, 'Check the highlighted fields.', { phone: 'Use 300 characters or fewer.' }),
+  )
   const { user } = show()
   await user.type(nameBox(), 'Maria Lopez')
   await user.type(screen.getByRole('textbox', { name: 'Phone' }), '555{Enter}')
@@ -96,7 +105,8 @@ it('closes straight away when nothing was typed', async () => {
 it.each(['Escape', 'Cancel'])('asks before losing changes: %s', async (way) => {
   const { user } = show()
   await user.type(nameBox(), 'Maria')
-  const leave = () => (way === 'Escape' ? user.keyboard('{Escape}') : user.click(screen.getByRole('button', { name: 'Cancel' })))
+  const leave = () =>
+    way === 'Escape' ? user.keyboard('{Escape}') : user.click(screen.getByRole('button', { name: 'Cancel' }))
   await leave()
   expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
   expect(onClose).not.toHaveBeenCalled()

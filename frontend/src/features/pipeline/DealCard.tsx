@@ -36,6 +36,9 @@ export const DealCard = memo(function DealCard({ deal, provided, lifted = false,
       ref={provided.innerRef}
       {...provided.draggableProps}
       {...provided.dragHandleProps}
+      // The drag handle says these too. Written out, they can be checked.
+      role="button"
+      tabIndex={0}
       style={style}
       data-deal={deal.id}
       onClick={(event) => {
@@ -50,7 +53,10 @@ export const DealCard = memo(function DealCard({ deal, provided, lifted = false,
         {deal.name}
       </strong>
       <span className="flex shrink-0 items-center gap-1.5">
-        <span title={deal.organization_name ?? undefined} className="mr-auto truncate text-small leading-[1.35] text-quiet">
+        <span
+          title={deal.organization_name ?? undefined}
+          className="mr-auto truncate text-small leading-[1.35] text-quiet"
+        >
           {deal.organization_name ?? 'No organization'}
         </span>
         {deal.late && <Late />}

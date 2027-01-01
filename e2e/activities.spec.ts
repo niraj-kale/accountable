@@ -1,12 +1,27 @@
 import { expect, test } from './app.ts'
-import { column, dialog, message, openRecord, openTable, panel, question, row, rows, search, typeDate } from './helpers.ts'
+import {
+  column,
+  dialog,
+  message,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  rows,
+  search,
+  typeDate,
+} from './helpers.ts'
 import type { Page } from '@playwright/test'
 
 const what = (page: Page) => page.getByRole('main').getByRole('textbox', { name: 'What happened' })
 const entries = (page: Page) => panel(page, 'Timeline').getByRole('listitem')
 const entry = (page: Page, text: string) => entries(page).filter({ hasText: text })
 
-for (const [section, name] of [['Contacts', 'Maria Lopez'], ['Deals', 'Annual renewal']] as const) {
+for (const [section, name] of [
+  ['Contacts', 'Maria Lopez'],
+  ['Deals', 'Annual renewal'],
+] as const) {
   test(`log each type on one of the ${section.toLowerCase()}, with follow-ups`, async ({ page }) => {
     await openRecord(page, section, name)
     await expect(entries(page).first()).toBeVisible()
@@ -77,7 +92,9 @@ test('edit, mark done, mark not done and delete an activity', async ({ page }) =
   await expect(mine).toHaveCount(0)
 })
 
-test("a deal's entries, and its changes of stage, appear on its main contact's page with its name", async ({ page }) => {
+test("a deal's entries, and its changes of stage, appear on its main contact's page with its name", async ({
+  page,
+}) => {
   await openRecord(page, 'Deals', 'Annual renewal')
   await what(page).fill('Walked through the renewal')
   await page.getByRole('button', { name: 'Log call' }).click()
@@ -118,9 +135,13 @@ test('adding a contact and logging a call with a follow-up take few clicks', asy
   let clicks = 0
   await page.exposeFunction('countClick', () => clicks++)
   await page.addInitScript(() => {
-    addEventListener('click', (event) => {
-      if (event.isTrusted && event.detail > 0) void (window as unknown as { countClick: () => void }).countClick()
-    }, true)
+    addEventListener(
+      'click',
+      (event) => {
+        if (event.isTrusted && event.detail > 0) void (window as unknown as { countClick: () => void }).countClick()
+      },
+      true,
+    )
   })
   await openTable(page, 'Contacts')
   await page.getByRole('button', { name: 'Add contact' }).click()
@@ -155,7 +176,10 @@ test('text typed but not logged is not lost without asking', async ({ page }) =>
 test('text in the log form and in an open edit are both kept when Back is pressed', async ({ page }) => {
   await openRecord(page, 'Contacts', 'Maria Lopez')
   await what(page).fill('Half a thought')
-  await page.getByRole('button', { name: /^Edit (call|note|email)$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^Edit (call|note|email)$/ })
+    .first()
+    .click()
   const editing = dialog(page).getByRole('textbox', { name: 'What happened' })
   await editing.fill('Half a change')
   await page.goBack()
@@ -172,7 +196,10 @@ test('text in the log form and in an open edit are both kept when Back is presse
 
 test('a follow-up is overdue in the timeline once its date has passed, until it is marked done', async ({ page }) => {
   await openRecord(page, 'Contacts', 'Maria Lopez')
-  for (const [text, date] of [['Due today', '10/15/2026'], ['Due yesterday', '10/14/2026']] as const) {
+  for (const [text, date] of [
+    ['Due today', '10/15/2026'],
+    ['Due yesterday', '10/14/2026'],
+  ] as const) {
     await what(page).fill(text)
     await typeDate(page, 'Follow-up date', date)
     await page.getByRole('button', { name: 'Log call' }).click()

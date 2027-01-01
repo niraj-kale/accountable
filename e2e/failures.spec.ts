@@ -1,5 +1,19 @@
 import { expect, test } from './app.ts'
-import { boardFigure, card, dialog, drag, message, money, openBoard, openRecord, openTable, panel, question, row, search } from './helpers.ts'
+import {
+  boardFigure,
+  card,
+  dialog,
+  drag,
+  message,
+  money,
+  openBoard,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  search,
+} from './helpers.ts'
 
 const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
 

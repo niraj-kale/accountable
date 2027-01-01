@@ -1,6 +1,21 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './app.ts'
-import { boardFigure, card, dialog, doubleClick, drag, message, money, openBoard, openRecord, openTable, panel, question, search, typeDate } from './helpers.ts'
+import {
+  boardFigure,
+  card,
+  dialog,
+  doubleClick,
+  drag,
+  message,
+  money,
+  openBoard,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  search,
+  typeDate,
+} from './helpers.ts'
 
 const figure = (page: Page, name: string) => page.getByRole('main').locator('dl > div').filter({ hasText: name })
 const amount = (page: Page, name: string) => money(figure(page, name).locator('dd > span').first())
@@ -21,7 +36,9 @@ async function open(page: Page): Promise<void> {
 test('every figure and panel is there', async ({ page }) => {
   await open(page)
   await expect(page.getByRole('main')).toContainText('Thursday, Oct 15, 2026')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 follow-ups are overdue and 3 deals are running late.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '4 follow-ups are overdue and 3 deals are running late.',
+  )
   await expect(figure(page, 'Revenue won this month')).toContainText('$66,000')
   await expect(figure(page, 'Revenue won this month')).toContainText('$53,000 last month')
   await expect(figure(page, 'Open pipeline')).toContainText('$518,800')
@@ -32,9 +49,15 @@ test('every figure and panel is there', async ({ page }) => {
 
   const revenue = await table(page, 'Revenue won by month')
   expect(revenue).toHaveLength(12)
-  expect([revenue[0], revenue[11]]).toEqual([['Nov 2025', '$14,000'], ['Oct 2026', '$66,000']])
+  expect([revenue[0], revenue[11]]).toEqual([
+    ['Nov 2025', '$14,000'],
+    ['Oct 2026', '$66,000'],
+  ])
   const wins = await table(page, 'Deals won by month')
-  expect([wins[0], wins[11]]).toEqual([['Nov 2025', '1'], ['Oct 2026', '2']])
+  expect([wins[0], wins[11]]).toEqual([
+    ['Nov 2025', '1'],
+    ['Oct 2026', '2'],
+  ])
   expect((await table(page, 'Open pipeline by stage'))[1]).toEqual(['Qualified', '$106,000', '$31,900', '6'])
   expect(await table(page, 'Sales funnel')).toEqual([
     ['New', '$1,120,300', ''],
@@ -57,7 +80,10 @@ test('dates are written in full', async ({ page }) => {
 
 test('charts show exact figures on hover and by keyboard', async ({ page }) => {
   await open(page)
-  for (const [name, expected] of [['Revenue won by month', '$53,000'], ['Deals won by month', '2 deals won']] as const) {
+  for (const [name, expected] of [
+    ['Revenue won by month', '$53,000'],
+    ['Deals won by month', '2 deals won'],
+  ] as const) {
     const chart = panel(page, name).locator('.recharts-wrapper')
     await chart.scrollIntoViewIfNeeded()
     const box = (await chart.boundingBox())!
@@ -91,7 +117,8 @@ test('every deal, contact and follow-up opens its page', async ({ page }) => {
 test('the figures follow every change', async ({ page }) => {
   await open(page)
   const names = ['Revenue won this month', 'Open pipeline', 'Expected revenue'] as const
-  const read = async () => Object.fromEntries(await Promise.all(names.map(async (name) => [name, await amount(page, name)])))
+  const read = async () =>
+    Object.fromEntries(await Promise.all(names.map(async (name) => [name, await amount(page, name)])))
   const backToDashboard = async () => {
     await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/overdue/)
@@ -141,7 +168,9 @@ test('the figures follow every change', async ({ page }) => {
   await page.getByRole('button', { name: 'Log call' }).click()
   await expect(panel(page, 'Timeline').getByRole('listitem').first()).toContainText('Promised a price list')
   await backToDashboard()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('5 follow-ups are overdue and 3 deals are running late.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '5 follow-ups are overdue and 3 deals are running late.',
+  )
   await expect(followUps(page).first()).toContainText('Promised a price list')
   await expect(followUps(page).first()).toContainText('14 days late')
 })
@@ -150,7 +179,9 @@ test('open pipeline and expected revenue agree with the board', async ({ page })
   await open(page)
   const dashboard = [await amount(page, 'Open pipeline'), await amount(page, 'Expected revenue')]
   await openBoard(page)
-  expect([await money(boardFigure(page, 'Open pipeline')), await money(boardFigure(page, 'Expected revenue'))]).toEqual(dashboard)
+  expect([await money(boardFigure(page, 'Open pipeline')), await money(boardFigure(page, 'Expected revenue'))]).toEqual(
+    dashboard,
+  )
 })
 
 test('show all follow-ups, mark one done and undo it', async ({ page }) => {
@@ -158,18 +189,30 @@ test('show all follow-ups, mark one done and undo it', async ({ page }) => {
   await expect(followUps(page)).toHaveCount(8)
   await page.getByRole('button', { name: 'Show all 11 follow-ups' }).click()
   await expect(followUps(page)).toHaveCount(11)
-  await expect(panel(page, 'Follow-ups').getByRole('heading', { level: 3 })).toHaveText([/Overdue\s*4/, /Today\s*1/, /Next week\s*3/, /Later\s*3/])
+  await expect(panel(page, 'Follow-ups').getByRole('heading', { level: 3 })).toHaveText([
+    /Overdue\s*4/,
+    /Today\s*1/,
+    /Next week\s*3/,
+    /Later\s*3/,
+  ])
 
   const mine = followUps(page).filter({ hasText: 'Send the revised quote' })
   await mine.getByRole('checkbox').hover()
-  await expect(mine.getByRole('checkbox'), "pointing at the box doesn't make it look done").toHaveCSS('background-color', 'rgb(227, 234, 236)')
+  await expect(mine.getByRole('checkbox'), "pointing at the box doesn't make it look done").toHaveCSS(
+    'background-color',
+    'rgb(227, 234, 236)',
+  )
   await mine.getByRole('checkbox').click()
   await expect(mine).toHaveCount(0)
   await expect(message(page)).toContainText('Send the revised quote marked done.')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 follow-ups are overdue and 3 deals are running late.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '3 follow-ups are overdue and 3 deals are running late.',
+  )
   await message(page).getByRole('button', { name: 'Undo' }).click()
   await expect(mine).toHaveCount(1)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 follow-ups are overdue and 3 deals are running late.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '4 follow-ups are overdue and 3 deals are running late.',
+  )
 
   await mine.getByRole('checkbox').click()
   await expect(mine).toHaveCount(0)

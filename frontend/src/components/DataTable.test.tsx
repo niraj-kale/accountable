@@ -18,7 +18,13 @@ const columns: Column<Row>[] = [
   { id: 'stage', name: 'Stage', value: (row) => STAGES.indexOf(row.stage), show: (row) => row.stage },
   { id: 'value', name: 'Value', value: (row) => row.value, number: true },
 ]
-const row = (id: number, name: string, stage: string, value: number | null, status = 'Lead'): Row => ({ id, name, stage, value, status })
+const row = (id: number, name: string, stage: string, value: number | null, status = 'Lead'): Row => ({
+  id,
+  name,
+  stage,
+  value,
+  status,
+})
 const few = [
   row(1, 'éclair', 'Won', 300, 'Customer'),
   row(2, 'Banana', 'New', null),
@@ -40,7 +46,9 @@ function Table({ rows, filtered }: { rows: Row[]; filtered: boolean }) {
       columns={columns}
       searchIn={(r) => [r.name, r.stage]}
       state={state}
-      filter={filtered ? { name: 'Status', options: ['Lead', 'Qualified', 'Customer'], of: (r) => r.status } : undefined}
+      filter={
+        filtered ? { name: 'Status', options: ['Lead', 'Qualified', 'Customer'], of: (r) => r.status } : undefined
+      }
       pathOf={(r) => `/deals/${r.id}`}
       onEdit={onEdit}
       onDelete={onDelete}
@@ -57,11 +65,18 @@ function show(rows: Row[], address = '/deals', filtered = false) {
     { initialEntries: [address] },
   )
   render(<RouterProvider router={router} />)
-  return { user: userEvent.setup(), router, address: () => router.state.location.pathname + router.state.location.search }
+  return {
+    user: userEvent.setup(),
+    router,
+    address: () => router.state.location.pathname + router.state.location.search,
+  }
 }
 
 const names = () =>
-  screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((r) => within(r).getAllByRole('cell')[0]!.textContent)
 const heading = (name: string) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) })
 
 it('starts sorted by name, ignoring case and accents, with numbers in order', () => {

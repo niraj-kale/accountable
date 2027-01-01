@@ -27,14 +27,17 @@ const ADD = 'add'
 /** Finds a record by typing part of its name, or adds a new one along with the form. */
 export function RecordPicker({ name, label, choices, onPicked, className }: Props) {
   const id = useId()
-  const { field, fieldState } = useController({
+  const {
+    field: { value: held, onChange, ref },
+    fieldState,
+  } = useController({
     name,
     rules: {
       validate: ({ id, text, isNew }: Picked) =>
         text.trim() === '' || id !== null || isNew || 'Choose a name from the list, or choose Add to create it.',
     },
   })
-  const value = field.value as Picked
+  const value = held as Picked
   const typed = value.text.trim()
   const settled = value.id !== null || value.isNew
   const problem = fieldState.error?.message
@@ -53,12 +56,12 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
 
   const choose = (key: string) => {
     if (key === ADD) {
-      field.onChange({ id: null, text: typed, isNew: true } satisfies Picked)
+      onChange({ id: null, text: typed, isNew: true } satisfies Picked)
       return
     }
     const choice = choices.find((c) => String(c.id) === key)
     if (!choice) return
-    field.onChange(picked(choice.id, choice.name))
+    onChange(picked(choice.id, choice.name))
     onPicked?.(choice)
   }
 
@@ -90,7 +93,7 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
       defaultFilter={() => true}
       inputValue={value.text}
       onInputChange={(text) => {
-        if (text !== value.text) field.onChange({ ...NOTHING, text })
+        if (text !== value.text) onChange({ ...NOTHING, text })
       }}
       // The list closes when this changes.
       selectedKey={value.isNew ? ADD : value.id === null ? null : String(value.id)}
@@ -107,7 +110,7 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
       </span>
       <div className="relative" onKeyDownCapture={onKeyDownCapture}>
         <Input
-          ref={field.ref}
+          ref={ref}
           aria-describedby={problem ? `${id}-problem` : undefined}
           placeholder="Type a name"
           className={`${BOX} pr-9`}
@@ -116,11 +119,7 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
           <ChevronDown size={16} aria-hidden />
         </AriaButton>
       </div>
-      {value.isNew && (
-        <p className="mt-1 text-small text-quiet">
-          {value.text} will be added when you save.
-        </p>
-      )}
+      {value.isNew && <p className="mt-1 text-small text-quiet">{value.text} will be added when you save.</p>}
       <Problem id={id} text={problem} />
       <Popover className="z-30 w-(--trigger-width) animate-appear overflow-auto rounded-control bg-panel p-1.5 shadow-dialog">
         <ListBox<(typeof options)[number]> className="max-h-64 overflow-auto outline-none">

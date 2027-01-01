@@ -1,11 +1,11 @@
 """Organizations: listing, opening, adding, editing and deleting them."""
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, case, delete, func, insert, select, update
+from sqlalchemy import Connection, case, delete, func, select, update
 
 from . import rules
 from .contacts import contact_rows
-from .db import Db
+from .db import Db, add_row
 from .deals import deal_rows
 from .errors import not_found
 from .schemas import (
@@ -49,9 +49,9 @@ def organization_rows(conn: Connection, *conditions) -> list[OrganizationRow]:
             func.coalesce(deal_figures.c.open_value, 0).label("open_value"),
         )
         .select_from(
-            organizations.outerjoin(
-                contact_counts, contact_counts.c.organization_id == organizations.c.id
-            ).outerjoin(deal_figures, deal_figures.c.organization_id == organizations.c.id)
+            organizations.outerjoin(contact_counts, contact_counts.c.organization_id == organizations.c.id).outerjoin(
+                deal_figures, deal_figures.c.organization_id == organizations.c.id
+            )
         )
         .where(*conditions)
         .order_by(organizations.c.id)
@@ -75,8 +75,7 @@ def list_organizations(db: Db) -> list[OrganizationRow]:
 @router.post("", status_code=201)
 def add_organization(body: NewOrganization, db: Db) -> OrganizationRow:
     with db.write() as conn:
-        added = conn.execute(insert(organizations).values(body.model_dump()))
-        return organization_row(conn, added.inserted_primary_key[0])
+        return organization_row(conn, add_row(conn, organizations, body.model_dump()))
 
 
 @router.get("/{organization_id}")

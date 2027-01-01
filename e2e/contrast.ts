@@ -28,7 +28,10 @@ export function faintText(page: Page): Promise<string[]> {
     const faint = new Set<string>()
     const check = (element: Element, css: string, text: string) => {
       const parents = around(element)
-      const behind = parents.reduce<Color>((b, e) => over(read(getComputedStyle(e).backgroundColor), b), [255, 255, 255, 1])
+      const behind = parents.reduce<Color>(
+        (b, e) => over(read(getComputedStyle(e).backgroundColor), b),
+        [255, 255, 255, 1],
+      )
       const color = read(css)
       color[3] *= parents.reduce((seen, e) => seen * Number(getComputedStyle(e).opacity), 1)
       const [dark, light] = [brightness(over(color, behind)), brightness(behind)].sort((a, b) => a - b)

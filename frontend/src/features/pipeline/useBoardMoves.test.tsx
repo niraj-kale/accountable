@@ -18,7 +18,12 @@ const STAGES: Stage[] = [
 
 /** A backend with the same rules, whose replies wait until the test lets them go. */
 let server: Deal[]
-let waiting: { path: string; body: any; succeed: () => void; fail: (status: number, message: string) => void }[]
+let waiting: {
+  path: string
+  body: Record<string, unknown>
+  succeed: () => void
+  fail: (status: number, message: string) => void
+}[]
 let changes: number
 
 const json = (body: unknown, status = 200) =>
@@ -28,8 +33,18 @@ beforeEach(() => {
   changes = 0
   waiting = []
   server = ['A', 'B', 'C', 'D'].map((name, i) => ({
-    id: i + 1, name, stage: 'New', position: i, probability: 10, value: 100, close_date: null, late: false,
-    organization_id: null, organization_name: null, main_contact_id: null, main_contact_name: null,
+    id: i + 1,
+    name,
+    stage: 'New',
+    position: i,
+    probability: 10,
+    value: 100,
+    close_date: null,
+    late: false,
+    organization_id: null,
+    organization_name: null,
+    main_contact_id: null,
+    main_contact_name: null,
   }))
   vi.stubGlobal(
     'fetch',
@@ -72,7 +87,11 @@ async function board() {
       if (seen.at(-1) !== shown) seen.push(shown)
       return { ...moves, shown }
     },
-    { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
   )
   await waitFor(() => expect(view.result.current.shown).toBe('ABCD|||'))
   const move = (dealId: number, toStage: StageName, beforeId: number | null = null) =>

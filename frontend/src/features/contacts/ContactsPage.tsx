@@ -10,7 +10,13 @@ import { STATUSES } from './statuses'
 
 const columns: Column<Contact>[] = [
   { id: 'name', name: 'Name', value: (c) => c.name, width: 17 },
-  { id: 'status', name: 'Status', value: (c) => STATUSES.indexOf(c.status), show: (c) => <Label name={c.status} />, width: 9 },
+  {
+    id: 'status',
+    name: 'Status',
+    value: (c) => STATUSES.indexOf(c.status),
+    show: (c) => <Label name={c.status} />,
+    width: 9,
+  },
   { id: 'organization', name: 'Organization', value: (c) => c.organization_name, width: 17 },
   { id: 'job', name: 'Job title', value: (c) => c.job_title, width: 14 },
   { id: 'email', name: 'Email', value: (c) => c.email, width: 19 },
@@ -39,7 +45,11 @@ export function ContactsPage() {
       searchIn={searchIn}
       filter={byStatus}
       form={({ record, show, onClose }) => (
-        <ContactForm contact={record} start={{ status: STATUSES.find((status) => status === show) }} onClose={onClose} />
+        <ContactForm
+          contact={record}
+          start={{ status: STATUSES.find((status) => status === show) }}
+          onClose={onClose}
+        />
       )}
     />
   )

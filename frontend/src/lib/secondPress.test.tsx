@@ -92,7 +92,8 @@ it('a click counts when the one before it never reached the page', async () => {
 it('a second click that is held down is still ignored when it is let go', async () => {
   render(<Moving />)
   await userEvent.click(button('First'))
-  const press = (type: string) => button('Second').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 2 }))
+  const press = (type: string) =>
+    button('Second').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 2 }))
   press('mousedown')
   await later(1100)
   press('mouseup')
@@ -111,14 +112,17 @@ it('a double click on something that stays put counts twice, wherever in it the 
   expect(pressed).toHaveBeenCalledTimes(2)
 })
 
-it.each(['{Enter}', ' '])('the same key pressed twice does nothing to what has the focus by then: "%s"', async (key) => {
-  render(<Moving />)
-  button('First').focus()
-  await userEvent.keyboard(key)
-  expect(button('Second')).toHaveFocus()
-  await userEvent.keyboard(key)
-  expect(pressed.mock.calls).toEqual([['First']])
-})
+it.each(['{Enter}', ' '])(
+  'the same key pressed twice does nothing to what has the focus by then: "%s"',
+  async (key) => {
+    render(<Moving />)
+    button('First').focus()
+    await userEvent.keyboard(key)
+    expect(button('Second')).toHaveFocus()
+    await userEvent.keyboard(key)
+    expect(pressed.mock.calls).toEqual([['First']])
+  },
+)
 
 it('a key held down does nothing to what has the focus by then', async () => {
   render(<Moving />)

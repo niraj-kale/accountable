@@ -4,17 +4,76 @@ Run it with `python -m tests.big_data` and the database's location in ACCOUNTABL
 """
 
 from datetime import date, datetime, time, timedelta
+from itertools import pairwise
 
 from accountable import rules, settings, store
 from accountable.db import Database
 from accountable.sample_data import Records
 
 # More than half are closed, as they are after a few years of real use.
-STAGE_COUNTS = {"New": 90, "Qualified": 110, "Proposal": 110, "Negotiation": 90, "Won": 380, "Lost": 220}
-FIRST = "Ada Ben Cara Dev Elif Femi Greta Hugo Ines Jonas Kaito Lena Milo Nora Omar Pia Quinn Rosa Sami Tara".split()
-LAST = "Abara Berg Cole Diaz Eriksen Fox Gupta Hall Ito Jansen Khan Lund Mora Novak Okoye Park Reyes Silva Tran Udo".split()
-TRADES = "Foods Logistics Dental Motors Builders Print Legal Marine Clinics Studios".split()
-INDUSTRIES = "Retail Healthcare Transport Finance Education Hospitality Manufacturing Construction".split()
+STAGE_COUNTS: dict[rules.StageName, int] = {
+    "New": 90,
+    "Qualified": 110,
+    "Proposal": 110,
+    "Negotiation": 90,
+    "Won": 380,
+    "Lost": 220,
+}
+FIRST = [
+    "Ada",
+    "Ben",
+    "Cara",
+    "Dev",
+    "Elif",
+    "Femi",
+    "Greta",
+    "Hugo",
+    "Ines",
+    "Jonas",
+    "Kaito",
+    "Lena",
+    "Milo",
+    "Nora",
+    "Omar",
+    "Pia",
+    "Quinn",
+    "Rosa",
+    "Sami",
+    "Tara",
+]
+LAST = [
+    "Abara",
+    "Berg",
+    "Cole",
+    "Diaz",
+    "Eriksen",
+    "Fox",
+    "Gupta",
+    "Hall",
+    "Ito",
+    "Jansen",
+    "Khan",
+    "Lund",
+    "Mora",
+    "Novak",
+    "Okoye",
+    "Park",
+    "Reyes",
+    "Silva",
+    "Tran",
+    "Udo",
+]
+TRADES = ["Foods", "Logistics", "Dental", "Motors", "Builders", "Print", "Legal", "Marine", "Clinics", "Studios"]
+INDUSTRIES = [
+    "Retail",
+    "Healthcare",
+    "Transport",
+    "Finance",
+    "Education",
+    "Hospitality",
+    "Manufacturing",
+    "Construction",
+]
 WORK = ["Support contract", "Network refresh", "Laptop rollout", "Server move", "Phone system", "Security review"]
 
 
@@ -70,7 +129,7 @@ def build_big(today: date) -> Records:
                 "created_at": logged(ago + 60, i),
             }
         )
-        for step, (start, end) in enumerate(zip(path, path[1:])):
+        for step, (start, end) in enumerate(pairwise(path)):
             back = ago + 10 * (len(path) - 2 - step)
             stage_changes.append(
                 {

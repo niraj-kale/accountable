@@ -16,7 +16,7 @@ import type { Deal, Stage, StageName } from '../../api/types'
 import { IconButton } from '../../components/Button'
 import { STAGE_FILL } from '../../components/labels'
 import { formatMoney } from '../../lib/money'
-import { columns, totals, type Columns, type Move } from './board.ts'
+import { columns, totals, type Move } from './board.ts'
 import { CARD_GAP, CARD_HEIGHT, DealCard } from './DealCard'
 
 const INSTRUCTIONS =
@@ -34,7 +34,7 @@ export function Board({ deals, stages, onMove, onAdd }: Props) {
   // While a card is being dragged, the board stays as it was even if new records arrive.
   const [held, setHeld] = useState<Deal[] | null>(null)
   const shown = held ?? deals
-  const cards = useColumns(shown, stages)
+  const cards = useMemo(() => columns(shown, stages), [shown, stages])
 
   const nameOf = (id: string) => shown.find((deal) => String(deal.id) === id)?.name ?? 'The deal'
   const place = (stage: string, index: number) => `${stage}, place ${index + 1}`
@@ -80,24 +80,20 @@ export function Board({ deals, stages, onMove, onAdd }: Props) {
   )
 }
 
-/** The columns, where one with the same cards as before is the same list, so it isn't drawn again. */
-function useColumns(deals: Deal[], stages: Stage[]): Columns {
-  const previous = useRef<Columns | null>(null)
-  return useMemo(() => {
-    const next = columns(deals, stages)
-    for (const { name } of stages) {
-      const before = previous.current?.[name]
-      if (before?.length === next[name].length && before.every((deal, i) => deal === next[name][i])) next[name] = before
-    }
-    previous.current = next
-    return next
-  }, [deals, stages])
-}
-
 interface ColumnProps {
   stage: StageName
   deals: Deal[]
   onAdd: (stage: StageName) => void
+}
+
+/** Whether a column would look the same, so it needn't be drawn again. */
+function sameColumn(before: ColumnProps, after: ColumnProps): boolean {
+  return (
+    before.stage === after.stage &&
+    before.onAdd === after.onAdd &&
+    before.deals.length === after.deals.length &&
+    before.deals.every((deal, i) => deal === after.deals[i])
+  )
 }
 
 const Column = memo(function Column({ stage, deals, onAdd }: ColumnProps) {
@@ -137,7 +133,7 @@ const Column = memo(function Column({ stage, deals, onAdd }: ColumnProps) {
       </Droppable>
     </section>
   )
-})
+}, sameColumn)
 
 interface CardsProps {
   deals: Deal[]
@@ -149,6 +145,7 @@ interface CardsProps {
 /** Draws only the cards in view, plus a few on either side. */
 const Cards = memo(function Cards({ deals, rows, innerRef, droppableProps }: CardsProps) {
   const scroller = useRef<HTMLDivElement>(null)
+  // eslint-disable-next-line react-hooks/incompatible-library -- a React Compiler warning, and the compiler isn't used
   const virtual = useVirtualizer({
     count: rows,
     getScrollElement: () => scroller.current,

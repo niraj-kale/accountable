@@ -1,11 +1,32 @@
 import { expect, test } from './app.ts'
-import { boardFigure, card, cards, column, drag, hold, message, money, names, openBoard, openRecord, dialog, typeDate } from './helpers.ts'
+import {
+  boardFigure,
+  card,
+  cards,
+  column,
+  drag,
+  hold,
+  message,
+  money,
+  names,
+  openBoard,
+  openRecord,
+  dialog,
+  typeDate,
+} from './helpers.ts'
 
 test.beforeEach(({ page }) => openBoard(page))
 
 test('a card dragged to another column stays where it was dropped', async ({ page }) => {
   await drag(page, card(page, 'New', 'Laptop rollout'), 'Negotiation', 0)
-  const expected = ['Laptop rollout', 'Annual renewal', 'Practice system', 'Fleet tracking', 'Support contract', 'Backup and recovery']
+  const expected = [
+    'Laptop rollout',
+    'Annual renewal',
+    'Practice system',
+    'Fleet tracking',
+    'Support contract',
+    'Backup and recovery',
+  ]
   expect(await names(page, 'Negotiation')).toEqual(expected)
   await expect(card(page, 'Negotiation', 'Laptop rollout')).toContainText('75%')
   await page.waitForLoadState('networkidle')
@@ -17,7 +38,15 @@ test('a card dragged to another column stays where it was dropped', async ({ pag
 test('a card can be dropped in the middle and at the end of another column', async ({ page }) => {
   await drag(page, card(page, 'New', 'Guest Wi-Fi'), 'Proposal', 2)
   await drag(page, card(page, 'New', 'Server move'), 'Proposal', 6)
-  const expected = ['Booking system', 'Support contract', 'Guest Wi-Fi', 'Network refresh', 'Site office setup', 'Tablet rollout', 'Server move']
+  const expected = [
+    'Booking system',
+    'Support contract',
+    'Guest Wi-Fi',
+    'Network refresh',
+    'Site office setup',
+    'Tablet rollout',
+    'Server move',
+  ]
   expect(await names(page, 'Proposal')).toEqual(expected)
   await page.waitForLoadState('networkidle')
   await page.reload()
@@ -58,11 +87,16 @@ test('every total changes before the save finishes', async ({ page }) => {
   await expect(message(page).getByText('Laptop rollout won.')).toBeVisible()
 })
 
-test('winning a deal closes it today and makes its contact a customer, and Undo puts everything back', async ({ page, app }) => {
+test('winning a deal closes it today and makes its contact a customer, and Undo puts everything back', async ({
+  page,
+  app,
+}) => {
   const deal = async () => {
     const deals = await (await fetch(`${app.url}/api/deals`)).json()
-    return deals.find((d: { name: string; stage: string; organization_name: string }) =>
-      d.name === 'Meeting room screens' && d.organization_name === 'Alder & Finch')
+    return deals.find(
+      (d: { name: string; stage: string; organization_name: string }) =>
+        d.name === 'Meeting room screens' && d.organization_name === 'Alder & Finch',
+    )
   }
   const before = await deal()
   const order = await names(page, 'Qualified')
@@ -140,7 +174,9 @@ test('a long column scrolls while a card is held near its end', async ({ page })
   const last = cards(page, 'Won').filter({ hasText: 'Stonebridge Motors' })
   await expect(last).toBeVisible({ timeout: 10_000 })
   await page.mouse.up()
-  await expect(cards(page, 'Won').filter({ hasText: 'Guest Wi-Fi' }).filter({ hasText: 'Quayside Events' })).toBeVisible()
+  await expect(
+    cards(page, 'Won').filter({ hasText: 'Guest Wi-Fi' }).filter({ hasText: 'Quayside Events' }),
+  ).toBeVisible()
 })
 
 test("each column's Add button opens the form at its stage, and the new deal goes to the top", async ({ page }) => {
@@ -160,11 +196,21 @@ test("each column's Add button opens the form at its stage, and the new deal goe
 })
 
 test('the columns are in order, and each shows its own totals and its cards in full', async ({ page, app }) => {
-  type Deal = { id: number; name: string; stage: string; organization_name: string; value: number; probability: number; close_date: string }
+  type Deal = {
+    id: number
+    name: string
+    stage: string
+    organization_name: string
+    value: number
+    probability: number
+    close_date: string
+  }
   const deals: Deal[] = await (await fetch(`${app.url}/api/deals`)).json()
   const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
   const stages = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'] as const
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(stages.map((stage) => new RegExp(`^${stage}`)))
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
+    stages.map((stage) => new RegExp(`^${stage}`)),
+  )
 
   for (const stage of stages) {
     const mine = deals.filter((deal) => deal.stage === stage)
@@ -198,7 +244,10 @@ test('six-figure amounts and full dates fit on a card at 1280 pixels wide', asyn
   await page.reload()
   await expect(card(page, 'Negotiation', 'Fleet tracking')).toContainText('$999,999Oct 13, 2026')
   for (const figure of await page.locator('[data-deal] .figures, [data-deal] .figures *').all()) {
-    expect(await figure.evaluate((element) => element.scrollWidth <= element.clientWidth), await figure.innerText()).toBe(true)
+    expect(
+      await figure.evaluate((element) => element.scrollWidth <= element.clientWidth),
+      await figure.innerText(),
+    ).toBe(true)
   }
 })
 
@@ -219,7 +268,9 @@ test.describe('a deal that has been changed since it was won', () => {
     expect(change.status).toBe(200)
 
     await message(page).getByRole('button', { name: 'Undo' }).click()
-    await expect(message(page).getByRole('alert')).toContainText("This deal has changed since, so the move wasn't undone.")
+    await expect(message(page).getByRole('alert')).toContainText(
+      "This deal has changed since, so the move wasn't undone.",
+    )
     await expect(card(page, 'Won', 'Meeting room screens')).toContainText('Oct 14, 2026')
     await openRecord(page, 'Contacts', 'Hugo Finch')
     await expect(page.locator('main header')).toContainText('Customer')

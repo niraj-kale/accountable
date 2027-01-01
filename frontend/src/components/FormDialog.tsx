@@ -21,7 +21,11 @@ interface Props<Values extends FieldValues, Saved> {
 export function FormDialog<Values extends FieldValues, Saved>(props: Props<Values, Saved>) {
   const { title, action, defaults, save, onSaved, onClose, children } = props
   const [asking, setAsking] = useState(false)
-  const { form, props: formProps, problem } = useSavingForm<Values, Saved>({
+  const {
+    form,
+    props: formProps,
+    problem,
+  } = useSavingForm<Values, Saved>({
     defaults,
     save,
     onSaved: (saved) => {
@@ -39,7 +43,9 @@ export function FormDialog<Values extends FieldValues, Saved>(props: Props<Value
     <Dialog title={title} onClose={close}>
       <FormProvider {...form}>
         <form {...formProps}>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 *:col-span-2 *:min-w-0 *:data-half:col-span-1">{children}</div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 *:col-span-2 *:min-w-0 *:data-half:col-span-1">
+            {children}
+          </div>
           <SaveProblem text={problem} />
           <div className="mt-6 flex justify-end gap-2.5">
             <Button onClick={close}>Cancel</Button>

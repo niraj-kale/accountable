@@ -60,7 +60,10 @@ for (const { section, columns, searched } of TABLES) {
       const place = values.findIndex(Boolean)
       const name = (await cells(page, 1))[place]!
       await search(page).fill(values[place]!)
-      await expect(row(page, name).filter({ hasText: values[place]! }).first(), `${column}: ${values[place]}`).toBeVisible()
+      await expect(
+        row(page, name).filter({ hasText: values[place]! }).first(),
+        `${column}: ${values[place]}`,
+      ).toBeVisible()
       expect(await rows(page).count(), `${column} narrows the table`).toBeLessThan(total)
     }
   })

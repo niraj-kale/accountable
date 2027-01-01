@@ -28,16 +28,7 @@ interface Props {
 
 export function ContactForm({ contact, start = {}, onClose }: Props) {
   const refresh = useRefresh()
-  const [defaults] = useState<Values>({
-    name: contact?.name ?? '',
-    organization: contact
-      ? picked(contact.organization_id, contact.organization_name)
-      : picked(start.organization?.id ?? null, start.organization?.name ?? null),
-    job_title: contact?.job_title ?? '',
-    email: contact?.email ?? '',
-    phone: contact?.phone ?? '',
-    status: contact?.status ?? start.status ?? 'Lead',
-  })
+  const [defaults] = useState(() => (contact ? valuesOf(contact) : newValues(start)))
   return (
     <FormDialog
       title={contact ? 'Edit contact' : 'Add contact'}
@@ -70,6 +61,28 @@ export function ContactForm({ contact, start = {}, onClose }: Props) {
       <SelectField name="status" label="Status" options={STATUSES} />
     </FormDialog>
   )
+}
+
+function newValues({ status = 'Lead', organization }: NonNullable<Props['start']>): Values {
+  return {
+    name: '',
+    organization: picked(organization?.id ?? null, organization?.name ?? null),
+    job_title: '',
+    email: '',
+    phone: '',
+    status,
+  }
+}
+
+function valuesOf(contact: Contact): Values {
+  return {
+    name: contact.name,
+    organization: picked(contact.organization_id, contact.organization_name),
+    job_title: contact.job_title ?? '',
+    email: contact.email ?? '',
+    phone: contact.phone ?? '',
+    status: contact.status,
+  }
 }
 
 function toBody({ organization, ...rest }: Values): Body {

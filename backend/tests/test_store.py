@@ -23,7 +23,7 @@ RECORD_TABLES = (organizations, contacts, deals, activities, stage_changes)
 
 def counts(db: Database) -> dict[str, int]:
     with db.read() as conn:
-        return {t.name: conn.scalar(select(func.count()).select_from(t)) for t in RECORD_TABLES}
+        return {t.name: conn.execute(select(func.count()).select_from(t)).scalar_one() for t in RECORD_TABLES}
 
 
 def names(path: Path) -> list[str]:
@@ -137,6 +137,7 @@ def test_a_copy_opens_and_has_every_record(new_db):
     add_organization(new_db)
     before = counts(new_db)
     copy = store.clear(new_db, TODAY)
+    assert copy is not None
     assert copy.parent == new_db.path.parent / "backups"
     opened = Database(copy)
     assert counts(opened) == before
@@ -294,7 +295,7 @@ def test_nothing_was_left_open(new_db):
 def test_a_second_stop_signal_does_not_leave_the_backend_stuck():
     # npm, uv and concurrently each pass on the signal, so several arrive at the same moment.
     reloader = Reloader(uvicorn.Config("accountable.main:create_app", reload_dirs=["accountable"]), print, [])
-    with reloader.should_exit._cond:  # as if the first signal is still being handled
+    with vars(reloader.should_exit)["_cond"]:  # as if the first signal is still being handled
         second = Thread(target=reloader.signal_handler, args=(signal.SIGTERM, None), daemon=True)
         second.start()
         second.join(1)

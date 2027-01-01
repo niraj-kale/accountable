@@ -14,18 +14,38 @@
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run --no-sync --directory backend python -m accountable serve --reload",
     "dev:web": "npm run dev --workspace frontend",
+    "check": "npm run check:quick && npm run test:e2e",
+    "check:quick": "concurrently --group --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:test:types\" \"npm:check:ty\" \"npm:check:secrets\" \"npm:test:web\" \"npm:test:api\"",
+    "check:prettier": "prettier --check frontend e2e eslint.config.js",
+    "check:eslint": "eslint --max-warnings 0 frontend e2e eslint.config.js",
+    "check:ruff-format": "uv run --no-sync ruff format --check backend",
+    "check:ruff": "uv run --no-sync ruff check backend",
+    "check:ty": "uv run --no-sync ty check backend",
+    "check:secrets": "gitleaks git . --redact --no-banner && gitleaks dir . --redact --no-banner",
+    "format": "prettier --write frontend e2e eslint.config.js && uv run --no-sync ruff format backend",
     "test": "concurrently --group --names types,web,api \"npm:test:types\" \"npm:test:web\" \"npm:test:api\" && npm run test:e2e",
     "test:types": "npm run types --workspace frontend && tsc -p e2e",
-    "test:web": "npm run test --workspace frontend",
-    "test:api": "uv run --no-sync --directory backend python -m pytest",
+    "test:web": "npm run test --workspace frontend -- --coverage",
+    "test:api": "uv run --no-sync --directory backend python -m pytest --cov=accountable --cov-config=../pyproject.toml",
     "test:e2e": "playwright test --config e2e/playwright.config.ts --forbid-only",
     "seed": "uv run --no-sync --directory backend python -m accountable seed",
     "clear": "uv run --no-sync --directory backend python -m accountable clear"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "concurrently": "10.1.0",
-    "typescript": "6.0.3"
+    "eslint": "10.17.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

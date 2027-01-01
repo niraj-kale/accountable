@@ -35,7 +35,10 @@ test.describe('the board', () => {
     }
     const gaps = await page.evaluate(() => {
       const times = (window as unknown as { frameTimes: number[] }).frameTimes
-      return times.slice(1).map((time, i) => time - times[i]!).sort((a, b) => a - b)
+      return times
+        .slice(1)
+        .map((time, i) => time - times[i]!)
+        .sort((a, b) => a - b)
     })
     await page.keyboard.press('Escape')
     await page.mouse.up()

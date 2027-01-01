@@ -18,7 +18,10 @@ function TwoForms({ second }: { second: () => boolean }) {
 }
 
 async function show(second = () => true) {
-  const router = createMemoryRouter([{ path: '/', element: <TwoForms second={second} /> }, { path: '/deals', element: 'Deals' }])
+  const router = createMemoryRouter([
+    { path: '/', element: <TwoForms second={second} /> },
+    { path: '/deals', element: 'Deals' },
+  ])
   render(<RouterProvider router={router} />)
   return { user: userEvent.setup(), leave: () => act(() => router.navigate('/deals')) }
 }
@@ -49,7 +52,10 @@ it('asks for the first form while the second has nothing to lose', async () => {
 
 it('asks nothing when there is nothing to lose by the time the page is left', async () => {
   let typed = true
-  const router = createMemoryRouter([{ path: '/', element: <LeaveGuard when={() => typed} /> }, { path: '/deals', element: 'Deals' }])
+  const router = createMemoryRouter([
+    { path: '/', element: <LeaveGuard when={() => typed} /> },
+    { path: '/deals', element: 'Deals' },
+  ])
   render(<RouterProvider router={router} />)
   const closeTab = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
   expect(closeTab()).toBe(false)

@@ -1,5 +1,19 @@
 import { expect, test } from './app.ts'
-import { card, choose, dialog, doubleClick, message, openRecord, openTable, panel, question, row, rows, search, typeDate } from './helpers.ts'
+import {
+  card,
+  choose,
+  dialog,
+  doubleClick,
+  message,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  rows,
+  search,
+  typeDate,
+} from './helpers.ts'
 
 const NAMES = [
   `O'Brien "the" & <b>Bold</b> Ltd`,
@@ -33,7 +47,9 @@ for (const name of NAMES) {
     await page.goto('/')
     await expect(panel(page, 'Follow-ups').getByRole('link', { name })).toBeVisible()
     await expect(panel(page, 'Recent activity')).toContainText(name)
-    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
     expect(sideways).toBeLessThanOrEqual(0)
   })
 }
@@ -69,7 +85,11 @@ test('a double click on Save adds one record', async ({ page }) => {
   await expect(row(page, 'Once Only Ltd')).toHaveCount(1)
 })
 
-for (const [section, kind] of [['Organizations', 'organization'], ['Contacts', 'contact'], ['Deals', 'deal']] as const) {
+for (const [section, kind] of [
+  ['Organizations', 'organization'],
+  ['Contacts', 'contact'],
+  ['Deals', 'deal'],
+] as const) {
   test(`a double click that closes a form never opens a record under it: ${section}`, async ({ page }) => {
     await openTable(page, section)
     const add = page.getByRole('main').getByRole('button', { name: `Add ${kind}` })

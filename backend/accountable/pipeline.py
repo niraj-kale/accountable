@@ -7,10 +7,11 @@ transaction does, so a move is saved completely or not at all.
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import Connection, bindparam, delete, exists, func, insert, select, update
+from sqlalchemy import Connection, bindparam, delete, exists, func, select, update
 
+from .db import add_row
 from .errors import changed, not_found
-from .rules import OPEN_STAGES, USUAL_PROBABILITY
+from .rules import OPEN_STAGES, USUAL_PROBABILITY, StageName
 from .tables import contacts, deals, stage_changes
 
 # Two cards closer than this leave no room for another between them.
@@ -27,7 +28,7 @@ class Move:
 def change_stage(
     conn: Connection,
     deal_id: int,
-    to_stage: str,
+    to_stage: StageName,
     today: date,
     before_id: int | None = None,
     at_top: bool = False,
@@ -55,20 +56,22 @@ def change_stage(
         )
     )
     customer = make_customer(conn, deal.main_contact_id) if to_stage == "Won" else None
-    stage_change_id = conn.execute(
-        insert(stage_changes).values(
-            deal_id=deal_id,
-            from_stage=deal.stage,
-            to_stage=to_stage,
-            changed_on=today,
-            prev_probability=deal.probability,
-            prev_close_date=deal.close_date,
-            prev_position=previous_position,
-            set_position=position,
-            contact_id=customer.id if customer else None,
-            prev_contact_status=customer.previous_status if customer else None,
-        )
-    ).inserted_primary_key[0]
+    stage_change_id = add_row(
+        conn,
+        stage_changes,
+        {
+            "deal_id": deal_id,
+            "from_stage": deal.stage,
+            "to_stage": to_stage,
+            "changed_on": today,
+            "prev_probability": deal.probability,
+            "prev_close_date": deal.close_date,
+            "prev_position": previous_position,
+            "set_position": position,
+            "contact_id": customer.id if customer else None,
+            "prev_contact_status": customer.previous_status if customer else None,
+        },
+    )
     return Move(stage_change_id, customer.name if customer and customer.is_new else None)
 
 
@@ -76,10 +79,7 @@ def undo_move(conn: Connection, deal_id: int, stage_change_id: int) -> None:
     """Reverses the deal's latest change of stage, if it was into Won or Lost and nothing it set has changed."""
     deal = _deal(conn, deal_id)
     move = conn.execute(
-        select(stage_changes)
-        .where(stage_changes.c.deal_id == deal_id)
-        .order_by(stage_changes.c.id.desc())
-        .limit(1)
+        select(stage_changes).where(stage_changes.c.deal_id == deal_id).order_by(stage_changes.c.id.desc()).limit(1)
     ).one_or_none()
     refusal = changed("This deal has changed since, so the move wasn't undone.")
     if move is None or move.id != stage_change_id or move.to_stage in OPEN_STAGES:
@@ -177,7 +177,9 @@ def _renumber(conn: Connection, stage: str) -> None:
 
     same_place = (stage_changes.c.deal_id == bindparam("row")) & (stage_changes.c.set_position == bindparam("was"))
     conn.execute(
-        update(stage_changes).where(same_place, stage_changes.c.to_stage == stage).values(set_position=bindparam("now")),
+        update(stage_changes)
+        .where(same_place, stage_changes.c.to_stage == stage)
+        .values(set_position=bindparam("now")),
         new_cards,
     )
     conn.execute(update(deals).where(deals.c.id == bindparam("row")).values(position=bindparam("now")), new_cards)

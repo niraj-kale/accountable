@@ -89,9 +89,7 @@ def insert_records(conn: Connection, records: Records) -> None:
     """Saves records whose links are places in each other's lists, and gives each one its number."""
     organization_ids = _insert(conn, organizations, records.organizations)
     contact_ids = _insert(conn, contacts, records.contacts, organization_id=organization_ids)
-    deal_ids = _insert(
-        conn, deals, records.deals, organization_id=organization_ids, main_contact_id=contact_ids
-    )
+    deal_ids = _insert(conn, deals, records.deals, organization_id=organization_ids, main_contact_id=contact_ids)
     _insert(conn, activities, records.activities, contact_id=contact_ids, deal_id=deal_ids)
     _insert(conn, stage_changes, records.stage_changes, deal_id=deal_ids)
 

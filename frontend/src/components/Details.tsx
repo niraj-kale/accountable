@@ -55,7 +55,11 @@ export function Linked({ title, adds, onAdd, empty, children }: LinkedProps) {
         </button>
       }
     >
-      {children.length === 0 ? <p className="py-2 text-quiet">{empty}</p> : <ul className="divide-y divide-page">{children}</ul>}
+      {children.length === 0 ? (
+        <p className="py-2 text-quiet">{empty}</p>
+      ) : (
+        <ul className="divide-y divide-page">{children}</ul>
+      )}
     </Panel>
   )
 }

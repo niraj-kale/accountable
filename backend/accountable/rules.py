@@ -3,13 +3,19 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal, get_args
 
 from . import settings
+
+StageName = Literal["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
+Status = Literal["Lead", "Qualified", "Customer"]
+ActivityType = Literal["Note", "Call", "Email"]
+FollowUpGroup = Literal["Overdue", "Today", "This week", "Next week", "Later"]
 
 
 @dataclass(frozen=True)
 class Stage:
-    name: str
+    name: StageName
     probability: int
     open: bool
 
@@ -26,9 +32,9 @@ STAGE_NAMES = tuple(stage.name for stage in STAGES)
 OPEN_STAGES = tuple(stage.name for stage in STAGES if stage.open)
 USUAL_PROBABILITY = {stage.name: stage.probability for stage in STAGES}
 
-STATUSES = ("Lead", "Qualified", "Customer")
-ACTIVITY_TYPES = ("Note", "Call", "Email")
-FOLLOW_UP_GROUPS = ("Overdue", "Today", "This week", "Next week", "Later")
+STATUSES = get_args(Status)
+ACTIVITY_TYPES = get_args(ActivityType)
+FOLLOW_UP_GROUPS = get_args(FollowUpGroup)
 
 
 def today() -> date:
@@ -43,7 +49,7 @@ def is_overdue(follow_up_on: date | None, today: date, done: bool = False) -> bo
     return not done and follow_up_on is not None and follow_up_on < today
 
 
-def follow_up_group(follow_up_on: date, today: date) -> str:
+def follow_up_group(follow_up_on: date, today: date) -> FollowUpGroup:
     """Weeks run Monday to Sunday."""
     next_monday = today + timedelta(days=7 - today.weekday())
     if follow_up_on < today:

@@ -26,7 +26,14 @@ export function RecordPage<T extends { id: number; name: string }>(props: Props<
   return /^\d{1,15}$/.test(id) ? <Loaded key={id} id={Number(id)} {...props} /> : <Gone kind={props.kind} />
 }
 
-function Loaded<T extends { id: number; name: string }>({ id, kind, useRecord, labels, form, children }: Props<T> & { id: number }) {
+function Loaded<T extends { id: number; name: string }>({
+  id,
+  kind,
+  useRecord,
+  labels,
+  form,
+  children,
+}: Props<T> & { id: number }) {
   const query = useRecord(id)
   const navigate = useNavigate()
   const [open, setOpen] = useState<'form' | 'delete' | null>(null)
@@ -47,7 +54,9 @@ function Loaded<T extends { id: number; name: string }>({ id, kind, useRecord, l
         title={
           <>
             {record.name}
-            {labels && <span className="ml-3 inline-flex gap-1.5 align-middle text-base tracking-normal">{labels(record)}</span>}
+            {labels && (
+              <span className="ml-3 inline-flex gap-1.5 align-middle text-base tracking-normal">{labels(record)}</span>
+            )}
           </>
         }
       >

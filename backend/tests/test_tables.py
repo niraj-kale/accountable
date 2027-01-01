@@ -84,9 +84,8 @@ def test_a_deleted_records_number_is_not_used_again(db):
 
 
 def test_a_failed_change_leaves_nothing_behind(db):
-    with pytest.raises(RuntimeError):
-        with db.write() as conn:
-            conn.execute(insert(organizations).values(name="Half saved"))
-            raise RuntimeError("stopped halfway")
+    with pytest.raises(RuntimeError), db.write() as conn:
+        conn.execute(insert(organizations).values(name="Half saved"))
+        raise RuntimeError("stopped halfway")
     with db.read() as conn:
         assert conn.execute(select(organizations)).all() == []

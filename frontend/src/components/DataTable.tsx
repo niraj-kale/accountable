@@ -124,19 +124,17 @@ export function DataTable<Row extends { id: number; name: string }>(props: Props
 
   const definitions = useMemo(
     () =>
-      columns.map(
-        ({ id, value }): ColumnDef<typeof features, Row> => ({
-          id,
-          accessorFn: (row) => value(row) ?? undefined,
-          sortUndefined: 'last',
-          sortFn: (a, b) => {
-            const [left, right] = [a.getValue(id), b.getValue(id)]
-            return typeof left === 'number' && typeof right === 'number'
-              ? left - right
-              : collator.compare(String(left), String(right))
-          },
-        }),
-      ),
+      columns.map(({ id, value }): ColumnDef<typeof features, Row> => ({
+        id,
+        accessorFn: (row) => value(row) ?? undefined,
+        sortUndefined: 'last',
+        sortFn: (a, b) => {
+          const [left, right] = [a.getValue(id), b.getValue(id)]
+          return typeof left === 'number' && typeof right === 'number'
+            ? left - right
+            : collator.compare(String(left), String(right))
+        },
+      })),
     [columns],
   )
   const sort = columns.some((column) => column.id === state.sort) ? state.sort : 'name'
@@ -184,11 +182,18 @@ export function DataTable<Row extends { id: number; name: string }>(props: Props
             </button>
           )}
         </div>
-        {filter && <FilterChoices rows={rows} filter={filter} chosen={show} choose={(name) => state.change({ show: name })} />}
+        {filter && (
+          <FilterChoices rows={rows} filter={filter} chosen={show} choose={(name) => state.change({ show: name })} />
+        )}
       </div>
 
       {found.length === 0 ? (
-        <NothingFound things={things} search={state.search} show={show} clear={() => state.change({ search: '', show: ALL })} />
+        <NothingFound
+          things={things}
+          search={state.search}
+          show={show}
+          clear={() => state.change({ search: '', show: ALL })}
+        />
       ) : (
         <table className="w-full table-fixed border-collapse">
           <thead>
@@ -214,14 +219,23 @@ export function DataTable<Row extends { id: number; name: string }>(props: Props
                 className="group h-11 cursor-pointer border-t border-page transition-colors hover:bg-page"
               >
                 {columns.map((column) => (
-                  <Cell key={column.id} column={column} row={row} path={column.id === 'name' ? pathOf(row) : undefined} />
+                  <Cell
+                    key={column.id}
+                    column={column}
+                    row={row}
+                    path={column.id === 'name' ? pathOf(row) : undefined}
+                  />
                 ))}
                 <td className="pr-3">
                   <span className="flex justify-end gap-0.5">
                     <IconButton label={`Edit ${row.name}`} onClick={() => onEdit(row)}>
                       <Pencil size={15} aria-hidden />
                     </IconButton>
-                    <IconButton label={`Delete ${row.name}`} onClick={() => onDelete(row)} className="hover:text-raspberry-deep">
+                    <IconButton
+                      label={`Delete ${row.name}`}
+                      onClick={() => onDelete(row)}
+                      className="hover:text-raspberry-deep"
+                    >
                       <Trash2 size={15} aria-hidden />
                     </IconButton>
                   </span>
@@ -235,14 +249,25 @@ export function DataTable<Row extends { id: number; name: string }>(props: Props
       {found.length > 0 && (
         <div className="flex h-11 items-center justify-end gap-2 px-4 text-small text-quiet">
           <span className="figures" role="status">
-            {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, found.length)} of {found.length.toLocaleString('en-US')}
+            {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, found.length)} of{' '}
+            {found.length.toLocaleString('en-US')}
           </span>
           {lastPage > 1 && (
             <>
-              <IconButton label="Previous page" disabled={page === 1} onClick={() => state.change({ page: page - 1 })} className="disabled:opacity-35">
+              <IconButton
+                label="Previous page"
+                disabled={page === 1}
+                onClick={() => state.change({ page: page - 1 })}
+                className="disabled:opacity-35"
+              >
                 <ChevronLeft size={17} aria-hidden />
               </IconButton>
-              <IconButton label="Next page" disabled={page === lastPage} onClick={() => state.change({ page: page + 1 })} className="disabled:opacity-35">
+              <IconButton
+                label="Next page"
+                disabled={page === lastPage}
+                onClick={() => state.change({ page: page + 1 })}
+                className="disabled:opacity-35"
+              >
                 <ChevronRight size={17} aria-hidden />
               </IconButton>
             </>
@@ -262,7 +287,12 @@ interface HeadingProps<Row> {
 function Heading<Row>({ column, sorted, onSort }: HeadingProps<Row>) {
   const Arrow = sorted === 'descending' ? ArrowDown : ArrowUp
   return (
-    <th scope="col" aria-sort={sorted} style={{ width: column.width && `${column.width}%` }} className="px-1.5 text-left font-medium first:pl-4">
+    <th
+      scope="col"
+      aria-sort={sorted}
+      style={{ width: column.width && `${column.width}%` }}
+      className="px-1.5 text-left font-medium first:pl-4"
+    >
       <button
         type="button"
         onClick={onSort}

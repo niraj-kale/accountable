@@ -8,13 +8,13 @@ from threading import Thread
 from types import FrameType
 
 import uvicorn
-from uvicorn.supervisors import ChangeReload
+from uvicorn.supervisors.statreload import StatReload
 
 from . import rules, settings, store
 from .db import Database
 
 
-class Reloader(ChangeReload):
+class Reloader(StatReload):
     """Restarts the backend when the code changes.
 
     Uvicorn's own version gets stuck, and never stops, if a second stop signal arrives while it's

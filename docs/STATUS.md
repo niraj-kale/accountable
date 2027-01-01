@@ -90,13 +90,29 @@ Nits:
 - [x] **A half-typed date was lost without asking.** Closing a form with Cancel, Escape or the browser's Back button asks first if anything has changed, but a date with only some of its parts typed didn't count as a change. It does now, and so do a date with a part deleted and a day that doesn't exist
 - [x] **Four or more quick clicks on "Log call" showed an error after saving.** The third review's fix ignored clicks for half a second after saving, so a later one sent the emptied form, which said "Say what happened." Quick clicks are now ignored until there's a pause
 
+## Checks
+
+Added on January 1, 2027, on the `harness` branch: `npm run check`, with Prettier, ESLint, ruff, tsc, ty, gitleaks, a complexity limit of 15, and 80% unit test coverage.
+
+Three lines are excused from a lint rule, each with its reason beside it:
+
+- `Dialog.tsx` focuses the safe button (`jsx-a11y/no-autofocus`)
+- `Board.tsx` uses TanStack Virtual, which the React Compiler can't memoize (`react-hooks/incompatible-library`). The compiler isn't used
+- `e2e/app.ts` writes `{}` because Playwright requires it (`no-empty-pattern`)
+
+ESLint 10 is used with an npm override, because `eslint-plugin-jsx-a11y` doesn't list it yet. ESLint 9 is no longer supported.
+
+Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, was saved as `2/28/2026` without a word if Save was clicked straight from the date (FORM-4).
+
 ## Commands
 
-Install Node.js 24 or later and uv first, then run these in the project folder:
+Install Node.js 24 or later, uv and gitleaks first, then run these in the project folder:
 
 - `npm run setup` installs everything. Run it once, with an internet connection
 - `npm run dev` starts Accountable at http://127.0.0.1:5173. Ctrl+C stops it
 - `npm test` runs all the tests, and fails if any of them fail. It needs Google Chrome and never touches your data
+- `npm run check` runs every check and test. `npm run check:quick` leaves out the end-to-end tests
+- `npm run format` fixes the formatting
 - `npm run seed` replaces everything with the sample data
 - `npm run clear` removes everything
 

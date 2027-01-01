@@ -56,23 +56,29 @@ def test_it_belongs_to_one_contact_or_one_deal_never_both(client, db, contact_id
     assert rows(db, activities) == []
 
 
-@pytest.mark.parametrize(("kind", "message"), [
-    ("contact", "This contact no longer exists."),
-    ("deal", "This deal no longer exists."),
-])
+@pytest.mark.parametrize(
+    ("kind", "message"),
+    [
+        ("contact", "This contact no longer exists."),
+        ("deal", "This deal no longer exists."),
+    ],
+)
 def test_logging_on_a_record_that_has_gone(client, kind, message):
     reply = log(client, **{f"{kind}_id": 99})
     assert (reply.status_code, reply.json()["message"]) == (404, message)
 
 
-@pytest.mark.parametrize(("values", "expected"), [
-    ({"description": "  "}, {"description": "Say what happened."}),
-    ({"description": "x" * 5001}, {"description": "Use 5,000 characters or fewer."}),
-    ({"happened_on": TOMORROW}, {"happened_on": "Use today or an earlier date."}),
-    ({"happened_on": "soon"}, {"happened_on": "Enter a date, such as Dec 31, 2026."}),
-    ({"type": "Fax"}, {"type": "Choose one from the list."}),
-    ({"follow_up_on": TOMORROW, "next_step": "x" * 301}, {"next_step": "Use 300 characters or fewer."}),
-])
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({"description": "  "}, {"description": "Say what happened."}),
+        ({"description": "x" * 5001}, {"description": "Use 5,000 characters or fewer."}),
+        ({"happened_on": TOMORROW}, {"happened_on": "Use today or an earlier date."}),
+        ({"happened_on": "soon"}, {"happened_on": "Enter a date, such as Dec 31, 2026."}),
+        ({"type": "Fax"}, {"type": "Choose one from the list."}),
+        ({"follow_up_on": TOMORROW, "next_step": "x" * 301}, {"next_step": "Use 300 characters or fewer."}),
+    ],
+)
 def test_what_is_refused(client, db, contact_id, values, expected):
     reply = log(client, contact_id=contact_id, **values)
     assert reply.status_code == 422
@@ -124,11 +130,14 @@ def test_a_new_date_for_a_follow_up_that_was_done_opens_it_again(client, db, con
     assert [f["id"] for f in client.get("/api/dashboard").json()["follow_ups"]] == [id]
 
 
-@pytest.mark.parametrize("change", [
-    {"description": "Spoke again"},
-    {"follow_up_on": DAY.isoformat()},
-    {"follow_up_on": "2026-10-22", "done": True},
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"description": "Spoke again"},
+        {"follow_up_on": DAY.isoformat()},
+        {"follow_up_on": "2026-10-22", "done": True},
+    ],
+)
 def test_other_edits_leave_a_follow_up_done(client, db, contact_id, change):
     id = add_activity(db, contact_id=contact_id, follow_up_on=DAY, done=True)
     assert client.patch(f"/api/activities/{id}", json=change).json()["done"] is True

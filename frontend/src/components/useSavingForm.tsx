@@ -58,7 +58,7 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
     setProblem(other.length > 0 ? other.join(' ') : messageOf(error))
   }
 
-  const submit = form.handleSubmit(async (values) => {
+  const saveValues = async (values: Values) => {
     setProblem(null)
     let saved: Saved
     try {
@@ -69,7 +69,7 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
     }
     onSaved(saved, form)
     lastPress.current = performance.now()
-  })
+  }
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -81,7 +81,7 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
     }
     saving.current = true
     try {
-      await submit(event)
+      await form.handleSubmit(saveValues)(event)
     } finally {
       saving.current = false
     }
@@ -97,12 +97,18 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
     element.current?.requestSubmit()
   }
 
-  return { form, props: { ref: element, noValidate: true, onSubmit: (event) => void onSubmit(event), onKeyDownCapture }, problem }
+  return {
+    form,
+    props: { ref: element, noValidate: true, onSubmit: (event) => void onSubmit(event), onKeyDownCapture },
+    problem,
+  }
 }
 
 export function useFocusFirst(form: RefObject<HTMLFormElement | null>): void {
   useEffect(() => {
-    const first = form.current?.querySelector<HTMLElement>('[data-first]') ?? form.current?.querySelector<HTMLElement>('input, textarea, select')
+    const first =
+      form.current?.querySelector<HTMLElement>('[data-first]') ??
+      form.current?.querySelector<HTMLElement>('input, textarea, select')
     first?.focus()
   }, [form])
 }

@@ -74,12 +74,37 @@ it('pressing Undo twice undoes once', async () => {
 })
 
 it.each([
-  ['a part of a date', <form><div role="spinbutton" tabIndex={0} data-testid="here" /></form>],
-  ["a form's button", <form><button type="button" data-testid="here" /></form>],
-  ['a dialog', <div role="dialog"><button type="button" data-testid="here" /></div>],
-  ['a question', <div role="alertdialog"><button type="button" data-testid="here" /></div>],
+  [
+    'a part of a date',
+    <form>
+      <div role="spinbutton" tabIndex={0} data-testid="here" />
+    </form>,
+  ],
+  [
+    "a form's button",
+    <form>
+      <button type="button" data-testid="here" />
+    </form>,
+  ],
+  [
+    'a dialog',
+    <div role="dialog">
+      <button type="button" data-testid="here" />
+    </div>,
+  ],
+  [
+    'a question',
+    <div role="alertdialog">
+      <button type="button" data-testid="here" />
+    </div>,
+  ],
 ])('Ctrl+Z in %s leaves the saved change alone', async (_, place) => {
-  render(<><Messages />{place}</>)
+  render(
+    <>
+      <Messages />
+      {place}
+    </>,
+  )
   const undone = vi.fn()
   await act(async () => {
     sayWithUndo('Harbor Foods renewal won.', undone)

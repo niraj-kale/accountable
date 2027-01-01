@@ -87,12 +87,15 @@ def test_a_deals_timeline_does_not_have_its_contacts_own_entries(client, db):
     assert timeline(client, "deal", deal_id) == []
 
 
-@pytest.mark.parametrize(("follow_up_on", "done", "overdue"), [
-    (YESTERDAY, False, True),
-    (DAY, False, False),
-    (YESTERDAY, True, False),
-    (None, False, False),
-])
+@pytest.mark.parametrize(
+    ("follow_up_on", "done", "overdue"),
+    [
+        (YESTERDAY, False, True),
+        (DAY, False, False),
+        (YESTERDAY, True, False),
+        (None, False, False),
+    ],
+)
 def test_overdue(client, db, follow_up_on, done, overdue):
     deal_id = add_deal(db)
     add_activity(db, deal_id=deal_id, follow_up_on=follow_up_on, done=done)

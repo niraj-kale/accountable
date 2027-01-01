@@ -1,5 +1,5 @@
 import { notifyManager, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { messageOf, request } from '../../api/client'
 import { useRefresh } from '../../api/hooks'
 import type { Deal, SavedDeal, Stage } from '../../api/types'
@@ -29,7 +29,9 @@ export function useBoardMoves(loaded: Deal[], stages: Stage[], today: string, ha
   const client = useQueryClient()
   const refresh = useRefresh()
   const latest = useRef(handlers)
-  latest.current = handlers
+  useEffect(() => {
+    latest.current = handlers
+  })
   const work = useRef({ queue: Promise.resolve(), nextKey: 1, unsaved: 0 })
 
   const deals = useMemo(

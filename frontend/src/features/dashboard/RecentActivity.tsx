@@ -17,7 +17,10 @@ export function RecentActivity({ entries }: { entries: Recent[] }) {
           const Icon = entry.type ? ACTIVITY_ICONS[entry.type] : ArrowRight
           const text = entry.type ? entry.description! : `Moved from ${entry.from_stage} to ${entry.to_stage}`
           return (
-            <li key={`${entry.kind}-${entry.id}`} className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-start gap-3 py-[7px]">
+            <li
+              key={`${entry.kind}-${entry.id}`}
+              className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-start gap-3 py-[7px]"
+            >
               <Icon size={16} aria-label={entry.type ?? 'Stage'} className="mt-0.5 text-quiet" />
               <div className="min-w-0">
                 <span className="block truncate" title={text}>

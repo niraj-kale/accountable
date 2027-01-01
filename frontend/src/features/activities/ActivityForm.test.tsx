@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MetaProvider } from '../../components/Shell'
@@ -34,7 +34,9 @@ let startNextDay: (today: string) => void
 
 function App({ firstDay }: { firstDay: string }) {
   const [today, setToday] = useState(firstDay)
-  startNextDay = setToday
+  useEffect(() => {
+    startNextDay = setToday
+  }, [])
   return (
     <MetaProvider value={{ today, stages: [] }}>
       <LogActivity on={{ contact_id: 7 }} />
@@ -59,7 +61,10 @@ function show(today = '2026-10-29') {
 const what = () => screen.getByRole('textbox', { name: /^What happened/ })
 const nextStep = () => screen.queryByRole('textbox', { name: /^Next step/ })
 const date = (name: RegExp) =>
-  within(screen.getByRole('group', { name })).getAllByRole('spinbutton').map((part) => part.textContent).join('/')
+  within(screen.getByRole('group', { name }))
+    .getAllByRole('spinbutton')
+    .map((part) => part.textContent)
+    .join('/')
 
 it.each([
   ['Tomorrow', '10/30/2026'],

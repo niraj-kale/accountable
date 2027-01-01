@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 
-from .rules import ACTIVITY_TYPES, FOLLOW_UP_GROUPS, STAGE_NAMES, STATUSES
+from .rules import ActivityType, FollowUpGroup, StageName, Status
 
 NAME_LIMIT = 200
 TEXT_LIMIT = 300
@@ -23,7 +23,8 @@ FIRST_DAY, LAST_DAY = date(2000, 1, 1), date(2100, 12, 31)
 
 def plain(message: str) -> PydanticCustomError:
     """A message to show exactly as it's written. errors.py passes these on."""
-    return PydanticCustomError("plain", message)
+    # The template has to be a fixed string, so the message goes in as a value.
+    return PydanticCustomError("plain", "{message}", {"message": message})
 
 
 def _text(limit: int, needed: str | None = None) -> BeforeValidator:
@@ -52,7 +53,7 @@ def _website(value: str | None) -> str | None:
     address = value if "://" in value else f"https://{value}"
     try:
         parts = urlsplit(address)
-        parts.port  # raises an error if it isn't a number
+        _ = parts.port  # raises an error if it isn't a number
     except ValueError:
         parts = None
     if (
@@ -101,11 +102,6 @@ def _day(value: Any) -> date | None:
         raise plain("Use a date from 2000 to 2100.")
     return day
 
-
-StageName = Literal[STAGE_NAMES]
-Status = Literal[STATUSES]
-ActivityType = Literal[ACTIVITY_TYPES]
-FollowUpGroup = Literal[FOLLOW_UP_GROUPS]
 
 # The largest number SQLite can hold. Anything bigger is an error there, not a record that's missing.
 RecordId = Annotated[int, Field(ge=0, le=2**63 - 1)]

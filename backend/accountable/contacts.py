@@ -1,11 +1,11 @@
 """Contacts: listing, opening, adding, editing and deleting them."""
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, delete, func, insert, select, union_all, update
+from sqlalchemy import Connection, delete, func, select, union_all, update
 
 from . import rules
 from .activities import count_open_follow_ups
-from .db import Db
+from .db import Db, add_row, count_rows
 from .deals import deal_rows
 from .errors import not_found
 from .links import link_organization
@@ -69,8 +69,7 @@ def add_contact(body: NewContact, db: Db) -> ContactRow:
     fields = body.model_dump()
     with db.write() as conn:
         link_organization(conn, fields)
-        added = conn.execute(insert(contacts).values(fields))
-        return contact_row(conn, added.inserted_primary_key[0])
+        return contact_row(conn, add_row(conn, contacts, fields))
 
 
 @router.get("/{contact_id}")
@@ -99,8 +98,8 @@ def preview_delete(contact_id: RecordId, db: Db) -> DeletePreview:
     with db.read() as conn:
         contact_row(conn, contact_id)
         return DeletePreview(
-            deals=conn.scalar(select(func.count()).where(deals.c.main_contact_id == contact_id)),
-            entries=conn.scalar(select(func.count()).where(theirs)),
+            deals=count_rows(conn, deals.c.main_contact_id == contact_id),
+            entries=count_rows(conn, theirs),
             open_follow_ups=count_open_follow_ups(conn, theirs),
         )
 

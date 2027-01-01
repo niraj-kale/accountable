@@ -80,10 +80,15 @@ test('other computers cannot reach it', async ({ app }) => {
         socket.destroy()
         done(reached)
       }
-      socket.once('connect', () => end(true)).once('error', () => end(false)).once('timeout', () => end(false))
+      socket
+        .once('connect', () => end(true))
+        .once('error', () => end(false))
+        .once('timeout', () => end(false))
     })
   // This computer's addresses on its networks, which are what another computer would use. Without a network there are none.
-  const addresses = Object.values(networkInterfaces()).flatMap((all) => all ?? []).filter((one) => !one.internal && one.family === 'IPv4')
+  const addresses = Object.values(networkInterfaces())
+    .flatMap((all) => all ?? [])
+    .filter((one) => !one.internal && one.family === 'IPv4')
   for (const port of [app.apiPort, app.webPort]) {
     expect(await answers('127.0.0.1', port)).toBe(true)
     for (const { address } of addresses) expect(await answers(address, port), `${address}:${port}`).toBe(false)

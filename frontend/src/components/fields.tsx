@@ -1,6 +1,6 @@
-import { parseDate } from '@internationalized/date'
+import { CalendarDate, parseDate } from '@internationalized/date'
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import {
   Button as AriaButton,
@@ -117,7 +117,14 @@ export function MoneyField({ name, label, className }: FieldProps) {
   const { id, problem, input } = useInput(name, moneyProblem)
   return (
     <Frame id={id} label={label} problem={problem} className={className}>
-      <input {...input} type="text" inputMode="numeric" autoComplete="off" placeholder="$0" className={`${BOX} figures`} />
+      <input
+        {...input}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="$0"
+        className={`${BOX} figures`}
+      />
     </Frame>
   )
 }
@@ -137,7 +144,14 @@ export function PercentField({ name, label, className, readOnly }: FieldProps & 
   return (
     <Frame id={id} label={label} problem={problem} className={className}>
       <div className="relative">
-        <input {...input} type="text" inputMode="numeric" autoComplete="off" readOnly={readOnly} className={`${BOX} figures pr-8`} />
+        <input
+          {...input}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          readOnly={readOnly}
+          className={`${BOX} figures pr-8`}
+        />
         <span aria-hidden className="absolute top-2 right-3 text-quiet">
           %
         </span>
@@ -184,6 +198,20 @@ function ignoreUndo(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') event.preventDefault()
 }
 
+const NO_SUCH_DAY = "There's no such date. Check the day."
+
+/**
+ * The day the picker will put in place of one that doesn't exist, such as 2/31, once its parts are
+ * left. Otherwise a click on Save would save that day without anyone having seen it.
+ */
+function movedDay(box: Element): string | null {
+  const typed = [...box.querySelectorAll('[role=spinbutton]:not([data-placeholder])')]
+  const [month, day, year] = typed.map((part) => Number(part.textContent))
+  if (typed.length < 3) return null
+  const moved = new CalendarDate(year!, month!, day!)
+  return moved.day === day ? null : moved.toString()
+}
+
 /**
  * What's wrong with a date as its parts show it. The picker keeps a date to itself while a part is
  * missing, or if there's no such day, so what the form has can be an earlier one.
@@ -195,7 +223,7 @@ function dateProblem(box: HTMLElement | null, date: string | null): string | und
   if (typed.length < parts.length) return 'Finish the date, or clear it.'
   const [year, month, day] = (date ?? '').split('-').map(Number)
   const shown = typed.map((part) => Number(part.textContent)).join('/')
-  return shown === `${month}/${day}/${year}` ? undefined : "There's no such date. Check the day."
+  return shown === `${month}/${day}/${year}` ? undefined : NO_SUCH_DAY
 }
 
 /** Whether any date in a form shows something the form doesn't have, such as half a date. */
@@ -204,19 +232,27 @@ export function hasUnfinishedDate(form: HTMLElement | null): boolean {
   return [...boxes].some((box) => dateProblem(box, box.dataset.date || null) !== undefined)
 }
 
+function toDate(value: string | null) {
+  return value ? parseDate(value) : null
+}
+
 /** Typed a part at a time or picked from a calendar. The value is text such as 2026-12-31, or null. */
 export function DateField({ name, label, className, hideLabel }: DateProps) {
   const id = useId()
   const { today } = useMeta()
   const parts = useRef<HTMLDivElement>(null)
   const [clears, setClears] = useState(0)
+  const moved = useRef<string | null>(null)
   const { field, fieldState } = useController({
     name,
     rules: {
       validate: async (date: string | null) => {
         // The parts are drawn just after the date changes.
         await new Promise((drawn) => setTimeout(drawn))
-        return dateProblem(parts.current, date) ?? true
+        // Said once. By then the day it was moved to is there to see.
+        const unseen = date !== null && date === moved.current
+        moved.current = null
+        return dateProblem(parts.current, date) ?? (unseen ? NO_SUCH_DAY : true)
       },
     },
   })
@@ -226,14 +262,14 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
   // The picker draws the whole date again when it's given a new object, even for the same day. That
   // would put back a part being deleted, so it gets one only when a date is typed, picked or filled in.
   const { watch } = useFormContext()
-  const [changes, setChanges] = useState(0)
+  const [picker, setPicker] = useState(() => ({ value, date: toDate(value) }))
+  if (picker.value !== value) setPicker({ value, date: toDate(value) })
   useEffect(() => {
-    const { unsubscribe } = watch((_, { name: changed }) => {
-      if (changed === name) setChanges((count) => count + 1)
+    const { unsubscribe } = watch((values, { name: changed }) => {
+      if (changed === name) setPicker({ value: values[name], date: toDate(values[name]) })
     })
     return unsubscribe
   }, [watch, name])
-  const date = useMemo(() => (value ? parseDate(value) : null), [value, changes])
 
   const clear = () => {
     // A half-typed date has no value to take away, so the picker is replaced with an empty one.
@@ -246,7 +282,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
     <I18nProvider locale="en-US">
       <DatePicker
         key={clears}
-        value={date}
+        value={picker.date}
         onChange={(next) => field.onChange(next?.toString() ?? null)}
         placeholderValue={parseDate(today)}
         isInvalid={problem !== undefined}
@@ -261,9 +297,20 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
           ref={parts}
           data-date={value ?? ''}
           onKeyDownCapture={ignoreUndo}
+          onBlurCapture={(event) => {
+            moved.current = movedDay(event.currentTarget)
+          }}
+          onFocusCapture={() => {
+            moved.current = null
+          }}
           className={`${OUTLINE} group/date flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
         >
-          <DateInput className="figures mr-auto flex py-2" ref={(element) => field.ref({ focus: () => element?.querySelector<HTMLElement>('[role=spinbutton]')?.focus() })}>
+          <DateInput
+            className="figures mr-auto flex py-2"
+            ref={(element) =>
+              field.ref({ focus: () => element?.querySelector<HTMLElement>('[role=spinbutton]')?.focus() })
+            }
+          >
             {(segment) => (
               <DateSegment
                 segment={segment}
@@ -292,11 +339,17 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
           <Dialog className="outline-none">
             <Calendar>
               <header className="mb-2 flex items-center justify-between">
-                <AriaButton slot="previous" className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well">
+                <AriaButton
+                  slot="previous"
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well"
+                >
                   <ChevronLeft size={16} aria-hidden />
                 </AriaButton>
                 <Heading className="font-semibold" />
-                <AriaButton slot="next" className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well">
+                <AriaButton
+                  slot="next"
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well"
+                >
                   <ChevronRight size={16} aria-hidden />
                 </AriaButton>
               </header>

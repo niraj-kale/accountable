@@ -1,5 +1,22 @@
 import { expect, test } from './app.ts'
-import { card, cells, choose, dialog, heading, message, names, openBoard, openRecord, openTable, panel, question, row, rows, search, typeDate } from './helpers.ts'
+import {
+  card,
+  cells,
+  choose,
+  dialog,
+  heading,
+  message,
+  names,
+  openBoard,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  rows,
+  search,
+  typeDate,
+} from './helpers.ts'
 
 test('add, find, sort, edit and delete deals, and all of it is still there after a restart', async ({ page, app }) => {
   await openTable(page, 'Deals')
@@ -16,7 +33,13 @@ test('add, find, sort, edit and delete deals, and all of it is still there after
   await search(page).fill('zinc PROPOSAL northgate okafor')
   await expect(rows(page)).toHaveCount(1)
   expect((await rows(page).locator('td').allInnerTexts()).slice(0, 7)).toEqual([
-    'Zinc roof survey', 'Northgate Logistics', 'Tom Okafor', 'Proposal', '$48,000', '50%', 'Dec 31, 2026',
+    'Zinc roof survey',
+    'Northgate Logistics',
+    'Tom Okafor',
+    'Proposal',
+    '$48,000',
+    '50%',
+    'Dec 31, 2026',
   ])
   await page.getByRole('button', { name: 'Edit Zinc roof survey' }).click()
   await dialog(page).getByRole('textbox', { name: 'Value' }).fill('52000')

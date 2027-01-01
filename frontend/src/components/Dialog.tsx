@@ -51,6 +51,7 @@ export function Question({ title, children, yes, no, onYes, onNo, disabled }: Qu
     <Dialog title={title} onClose={onNo} question>
       <div className="text-quiet">{children}</div>
       <div className="mt-6 flex justify-end gap-2.5">
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- a dialog starts on the safe choice, so Enter takes it */}
         <Button autoFocus onClick={onNo}>
           {no}
         </Button>

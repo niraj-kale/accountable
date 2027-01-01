@@ -3,10 +3,10 @@
 from datetime import date
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, delete, false, func, insert, select, update
+from sqlalchemy import Connection, delete, false, update
 
 from . import rules
-from .db import Db
+from .db import Db, add_row, count_rows
 from .errors import invalid, not_found
 from .links import must_exist
 from .schemas import ActivityChanges, Entry, NewActivity, RecordId
@@ -17,9 +17,7 @@ router = APIRouter(prefix="/activities")
 
 
 def count_open_follow_ups(conn: Connection, *conditions) -> int:
-    return conn.scalar(
-        select(func.count()).where(activities.c.follow_up_on.is_not(None), activities.c.done == false(), *conditions)
-    )
+    return count_rows(conn, activities.c.follow_up_on.is_not(None), activities.c.done == false(), *conditions)
 
 
 @router.post("", status_code=201)
@@ -36,10 +34,9 @@ def log_activity(body: NewActivity, db: Db) -> Entry:
     with db.write() as conn:
         if body.contact_id is not None:
             must_exist(conn, contacts, body.contact_id, "contact")
-        else:
+        elif body.deal_id is not None:
             must_exist(conn, deals, body.deal_id, "deal")
-        added = conn.execute(insert(activities).values(values))
-        return _entry(conn, added.inserted_primary_key[0], today)
+        return _entry(conn, add_row(conn, activities, values), today)
 
 
 @router.patch("/{activity_id}")

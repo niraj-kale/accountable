@@ -16,14 +16,19 @@ async function focused(page: Page): Promise<string> {
     const box = element.closest('[role=group]')
     // Parts of a date are filled in instead of outlined
     const filled = element.getAttribute('role') === 'spinbutton' && outlined(box)
-    const labels = (element.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '')
+    const labels = (element.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
     const name =
       element.getAttribute('aria-label') ??
       (labels.join('') || null) ??
       (element as HTMLInputElement).labels?.[0]?.textContent ??
       element.textContent ??
       ''
-    return { name: name.trim(), visible: outlined(element) || outlined(element.closest('label')) || filled || element.id === 'content' }
+    return {
+      name: name.trim(),
+      visible: outlined(element) || outlined(element.closest('label')) || filled || element.id === 'content',
+    }
   })
   expect(found.visible, `"${found.name}" shows that it has the keyboard`).toBe(true)
   return found.name

@@ -43,7 +43,9 @@ export function DealPage() {
                 ],
                 [
                   'Main contact',
-                  deal.main_contact_id && <TextLink to={`/contacts/${deal.main_contact_id}`}>{deal.main_contact_name}</TextLink>,
+                  deal.main_contact_id && (
+                    <TextLink to={`/contacts/${deal.main_contact_id}`}>{deal.main_contact_name}</TextLink>
+                  ),
                 ],
               ]}
             />

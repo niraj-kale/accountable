@@ -102,8 +102,17 @@ def test_websites(client, typed, saved):
 
 @pytest.mark.parametrize(
     "typed",
-    ["javascript:alert(1)", "javascript://harbor.com/%0aalert(1)", "data:text/html,x", "ftp://harbor.com",
-     "mailto:maria@harbor.com", "not a website", "harbor", "https://", "https://user:pass@harbor.com"],
+    [
+        "javascript:alert(1)",
+        "javascript://harbor.com/%0aalert(1)",
+        "data:text/html,x",
+        "ftp://harbor.com",
+        "mailto:maria@harbor.com",
+        "not a website",
+        "harbor",
+        "https://",
+        "https://user:pass@harbor.com",
+    ],
 )
 def test_websites_that_are_refused(client, typed):
     assert fields(client.post("/api/organizations", json={"name": "x", "website": typed})) == {

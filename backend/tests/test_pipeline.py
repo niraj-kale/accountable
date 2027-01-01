@@ -136,9 +136,7 @@ def test_moving_a_won_deal_back_leaves_the_contact_a_customer(client, db):
 # Where a card lands (PIPE-2)
 
 
-@pytest.mark.parametrize(
-    ("before", "expected"), [("A", "XABCD"), ("B", "AXBCD"), ("D", "ABCXD"), (None, "ABCDX")]
-)
+@pytest.mark.parametrize(("before", "expected"), [("A", "XABCD"), ("B", "AXBCD"), ("D", "ABCXD"), (None, "ABCDX")])
 def test_a_card_from_another_column_lands_where_it_was_dropped(client, db, before, expected):
     ids = add_column(db, "Proposal", "ABCD")
     card = add_deal(db, "X", "New")

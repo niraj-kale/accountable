@@ -13,7 +13,14 @@ const columns: Column<Organization>[] = [
   { id: 'website', name: 'Website', value: (o) => o.website && siteName(o.website), width: 21 },
   { id: 'contacts', name: 'Contacts', value: (o) => o.contact_count, number: true, width: 8 },
   { id: 'deals', name: 'Deals', value: (o) => o.deal_count, number: true, width: 7 },
-  { id: 'open', name: 'Open pipeline', value: (o) => o.open_value, show: (o) => formatMoney(o.open_value), number: true, width: 13 },
+  {
+    id: 'open',
+    name: 'Open pipeline',
+    value: (o) => o.open_value,
+    show: (o) => formatMoney(o.open_value),
+    number: true,
+    width: 13,
+  },
 ]
 const searchIn = (o: Organization) => [o.name, o.industry, o.website]
 

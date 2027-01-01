@@ -31,8 +31,14 @@ export function StageBars({ stages }: { stages: OpenStage[] }) {
               <span className="figures font-semibold">{formatMoney(value)}</span>
             </div>
             <div className="my-1.5 h-3">
-              <div className={`h-full overflow-hidden rounded-r-sm ${PALE[stage]}`} style={{ width: `${(100 * value) / most}%` }}>
-                <div className={`h-full ${STAGE_FILL[stage]}`} style={{ width: `${value ? (100 * expected) / value : 0}%` }} />
+              <div
+                className={`h-full overflow-hidden rounded-r-sm ${PALE[stage]}`}
+                style={{ width: `${(100 * value) / most}%` }}
+              >
+                <div
+                  className={`h-full ${STAGE_FILL[stage]}`}
+                  style={{ width: `${value ? (100 * expected) / value : 0}%` }}
+                />
               </div>
             </div>
             <p className="text-small text-quiet">

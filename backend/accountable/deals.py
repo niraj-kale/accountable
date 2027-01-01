@@ -3,11 +3,11 @@
 from datetime import date
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, select, update
 
 from . import pipeline, rules
 from .activities import count_open_follow_ups
-from .db import Db
+from .db import Db, add_row, count_rows
 from .errors import invalid, not_found
 from .links import link_main_contact, link_organization
 from .schemas import DealChanges, DealRow, DeletePreview, MoveRequest, NewDeal, RecordId, SavedDeal, UndoRequest
@@ -73,10 +73,10 @@ def add_deal(body: NewDeal, db: Db) -> SavedDeal:
         link_organization(conn, fields)
         link_main_contact(conn, fields, fields["organization_id"])
         position = pipeline.place_at_top(conn, body.stage)
-        added = conn.execute(insert(deals).values(**fields, position=position))
+        deal_id = add_row(conn, deals, {**fields, "position": position})
         customer = pipeline.make_customer(conn, fields["main_contact_id"]) if body.stage == "Won" else None
         return SavedDeal(
-            deal=deal_row(conn, added.inserted_primary_key[0], today),
+            deal=deal_row(conn, deal_id, today),
             new_customer=customer.name if customer and customer.is_new else None,
         )
 
@@ -126,7 +126,7 @@ def _save(conn: Connection, deal_id: int, changes: dict) -> None:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(changes))
 
 
-def _check_closed_deal(stage: str, fields: dict, today: date) -> None:
+def _check_closed_deal(stage: rules.StageName, fields: dict, today: date) -> None:
     """A won or lost deal has a fixed probability, and a close date that isn't in the future."""
     if stage in rules.OPEN_STAGES:
         return
@@ -147,8 +147,8 @@ def preview_delete(deal_id: RecordId, db: Db) -> DeletePreview:
     its_activities = activities.c.deal_id == deal_id
     with db.read() as conn:
         deal_row(conn, deal_id, rules.today())
-        logged = conn.scalar(select(func.count()).where(its_activities))
-        moves = conn.scalar(select(func.count()).where(stage_changes.c.deal_id == deal_id))
+        logged = count_rows(conn, its_activities)
+        moves = count_rows(conn, stage_changes.c.deal_id == deal_id)
         return DeletePreview(entries=logged + moves, open_follow_ups=count_open_follow_ups(conn, its_activities))
 
 

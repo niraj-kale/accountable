@@ -1,7 +1,22 @@
 import { expect, test } from './app.ts'
-import { cells, dialog, heading, message, openRecord, openTable, panel, question, row, rows, search } from './helpers.ts'
+import {
+  cells,
+  dialog,
+  heading,
+  message,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  rows,
+  search,
+} from './helpers.ts'
 
-test('add, find, sort, edit and delete organizations, and all of it is still there after a restart', async ({ page, app }) => {
+test('add, find, sort, edit and delete organizations, and all of it is still there after a restart', async ({
+  page,
+  app,
+}) => {
   await openTable(page, 'Organizations')
   await page.getByRole('button', { name: 'Add organization' }).click()
   await expect(dialog(page).getByRole('textbox', { name: 'Name' })).toBeFocused()
@@ -47,7 +62,10 @@ test('add, find, sort, edit and delete organizations, and all of it is still the
 test("an organization's page shows what is linked, and can add either kind already linked", async ({ page }) => {
   await openRecord(page, 'Organizations', 'Harbor Foods')
   await expect(page).toHaveTitle('Harbor Foods | Accountable')
-  await expect(panel(page, 'Details').getByRole('link', { name: 'harborfoods.example' })).toHaveAttribute('href', 'https://harborfoods.example')
+  await expect(panel(page, 'Details').getByRole('link', { name: 'harborfoods.example' })).toHaveAttribute(
+    'href',
+    'https://harborfoods.example',
+  )
   await expect(panel(page, 'Contacts').getByRole('listitem')).toHaveCount(3)
   await expect(panel(page, 'Deals').getByRole('listitem')).toHaveCount(3)
 

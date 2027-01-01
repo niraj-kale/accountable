@@ -1,7 +1,23 @@
 import { expect, test } from './app.ts'
-import { cells, choose, dialog, heading, message, openRecord, openTable, panel, question, row, rows, search } from './helpers.ts'
+import {
+  cells,
+  choose,
+  dialog,
+  heading,
+  message,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  row,
+  rows,
+  search,
+} from './helpers.ts'
 
-test('add, find, sort, edit and delete contacts, and all of it is still there after a restart', async ({ page, app }) => {
+test('add, find, sort, edit and delete contacts, and all of it is still there after a restart', async ({
+  page,
+  app,
+}) => {
   await openTable(page, 'Contacts')
   await page.getByRole('button', { name: 'Add contact' }).click()
   await page.keyboard.type('Zsófia Abara')
@@ -105,7 +121,9 @@ test('opening a contact and going back keeps the search, filter, sorting and pag
 
 test("a contact's page shows their details and deals, and can add a deal already linked", async ({ page }) => {
   await openRecord(page, 'Contacts', 'Maria Lopez')
-  await expect(page.getByRole('main').getByRole('banner').or(page.locator('main header')).first()).toContainText('Customer')
+  await expect(page.getByRole('main').getByRole('banner').or(page.locator('main header')).first()).toContainText(
+    'Customer',
+  )
   await expect(panel(page, 'Details').getByRole('link', { name: 'Harbor Foods' })).toBeVisible()
   await expect(panel(page, 'Deals').getByRole('listitem')).toHaveCount(3)
   await panel(page, 'Deals').getByRole('button', { name: 'Add deal' }).click()

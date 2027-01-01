@@ -26,8 +26,18 @@ const CONTACTS = [
   { id: 6, name: 'Alice Wren', organization_id: 2, organization_name: 'Wren & Co', job_title: null },
 ]
 const DEAL: Deal = {
-  id: 9, name: 'Renewal', organization_id: 1, organization_name: 'Harbor Foods', main_contact_id: null,
-  main_contact_name: null, stage: 'Proposal', value: 48000, probability: 65, close_date: '2026-12-01', position: 0, late: false,
+  id: 9,
+  name: 'Renewal',
+  organization_id: 1,
+  organization_name: 'Harbor Foods',
+  main_contact_id: null,
+  main_contact_name: null,
+  stage: 'Proposal',
+  value: 48000,
+  probability: 65,
+  close_date: '2026-12-01',
+  position: 0,
+  late: false,
 }
 
 let sent: { method: string; url: string; body: Record<string, unknown> }[]
@@ -37,7 +47,8 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, options: RequestInit) => {
-      const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+      const json = (body: unknown) =>
+        new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
       if (url === '/api/organizations') return json(ORGANIZATIONS)
       if (url === '/api/contacts') return json(CONTACTS)
       sent.push({ method: options.method!, url, body: JSON.parse(String(options.body)) })
@@ -65,7 +76,10 @@ const probability = () => screen.getByRole('textbox', { name: /^Probability/ })
 const organization = () => screen.getByRole('combobox', { name: /^Organization/ })
 const contact = () => screen.getByRole('combobox', { name: /^Main contact/ })
 const closeDate = () =>
-  within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton').map((s) => s.textContent).join('/')
+  within(screen.getByRole('group', { name: /^Close date/ }))
+    .getAllByRole('spinbutton')
+    .map((s) => s.textContent)
+    .join('/')
 
 it('starts a new deal at the first stage, with its usual probability', async () => {
   await show()
@@ -125,7 +139,10 @@ it.each([
 
 it('a won deal opened again keeps its close date, even by way of Lost', async () => {
   expect(await saveAfter(WON, ['Lost', 'New'])).toEqual({
-    name: 'Renewal 2027', stage: 'New', probability: 10, close_date: '2026-06-10',
+    name: 'Renewal 2027',
+    stage: 'New',
+    probability: 10,
+    close_date: '2026-06-10',
   })
 })
 
@@ -139,7 +156,10 @@ it('what was typed before choosing another stage is put back with the first one'
   expect(closeDate()).toBe('12/1/2026')
 })
 
-it.each([['New', ['Won', 'New']], ['Won', ['New']]] as const)(
+it.each([
+  ['New', ['Won', 'New']],
+  ['Won', ['New']],
+] as const)(
   "a new deal started in %s doesn't keep today as its close date once its stage is open",
   async (first, stages) => {
     const user = await show({ start: { stage: first } })
@@ -240,30 +260,54 @@ const partOfDate = (place: 0 | 1 | 2) =>
   within(screen.getByRole('group', { name: /^Close date/ })).getAllByRole('spinbutton')[place]!
 const UNFINISHED = 'Finish the date, or clear it.'
 
-it.each(['Enter', 'the button'])('a date with a part deleted is refused, not saved as another date, with %s', async (how) => {
-  const user = await show({ deal: { ...DEAL, close_date: '2026-12-23' } })
-  await user.click(partOfDate(1))
-  await user.keyboard('{Backspace}{Backspace}')
-  expect(closeDate()).toBe('12/dd/2026')
-  if (how === 'Enter') await user.keyboard('{Enter}')
-  else await user.click(screen.getByRole('button', { name: 'Save deal' }))
-  expect(await screen.findByText(UNFINISHED)).toBeInTheDocument()
-  expect(closeDate()).toBe('12/dd/2026')
+it.each(['Enter', 'the button'])(
+  'a date with a part deleted is refused, not saved as another date, with %s',
+  async (how) => {
+    const user = await show({ deal: { ...DEAL, close_date: '2026-12-23' } })
+    await user.click(partOfDate(1))
+    await user.keyboard('{Backspace}{Backspace}')
+    expect(closeDate()).toBe('12/dd/2026')
+    if (how === 'Enter') await user.keyboard('{Enter}')
+    else await user.click(screen.getByRole('button', { name: 'Save deal' }))
+    expect(await screen.findByText(UNFINISHED)).toBeInTheDocument()
+    expect(closeDate()).toBe('12/dd/2026')
+    expect(sent).toHaveLength(0)
+  },
+)
+
+const NO_SUCH_DATE = "There's no such date. Check the day."
+
+it.each([
+  ['typed over another one', '2026-10-31', '2'],
+  ['typed in an empty box', null, '02312026'],
+])("a date that doesn't exist is refused when it's %s", async (_, close_date, typed) => {
+  const user = await show({ deal: { ...DEAL, close_date } })
+  await user.click(partOfDate(0))
+  await user.keyboard(typed)
+  expect(closeDate()).toBe('2/31/2026')
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText(NO_SUCH_DATE)).toBeInTheDocument()
   expect(sent).toHaveLength(0)
 })
 
 it.each([
-  ['typed over another one', '2026-10-31', '2', '2/31/2026'],
-  ['typed in an empty box', null, '02312026', '2/31/2026'],
-])("a date that doesn't exist is refused when it's %s", async (_, close_date, typed, shown) => {
-  const user = await show({ deal: { ...DEAL, close_date } })
-  await user.click(partOfDate(0))
-  await user.keyboard(typed)
-  expect(closeDate()).toBe(shown)
-  await user.keyboard('{Enter}')
-  expect(await screen.findByText("There's no such date. Check the day.")).toBeInTheDocument()
-  expect(sent).toHaveLength(0)
-})
+  ['typed over another one', '2026-10-31', '2'],
+  ['typed in an empty box', null, '02312026'],
+])(
+  "Save doesn't quietly move a date that doesn't exist, %s, until the new day has been seen",
+  async (_, close_date, typed) => {
+    const user = await show({ deal: { ...DEAL, close_date } })
+    await user.click(partOfDate(0))
+    await user.keyboard(typed)
+    await user.click(screen.getByRole('button', { name: 'Save deal' }))
+    expect(await screen.findByText(NO_SUCH_DATE)).toBeInTheDocument()
+    expect(closeDate()).toBe('2/28/2026')
+    expect(sent).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Save deal' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({ close_date: '2026-02-28' })
+  },
+)
 
 it('picking the same day from the calendar puts back a part that was deleted', async () => {
   const user = await show({ deal: DEAL })
@@ -327,7 +371,10 @@ it.each([
   const user = await show({ deal: { ...DEAL, close_date }, onClose })
   await user.click(partOfDate(part))
   await user.keyboard(typed)
-  for (const leave of [() => user.keyboard('{Escape}'), () => user.click(screen.getByRole('button', { name: 'Cancel' }))]) {
+  for (const leave of [
+    () => user.keyboard('{Escape}'),
+    () => user.click(screen.getByRole('button', { name: 'Cancel' })),
+  ]) {
     expect(closeDate()).toBe(shown)
     await leave()
     expect(screen.getByText('Leave without saving?')).toBeInTheDocument()

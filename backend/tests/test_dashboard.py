@@ -1,6 +1,7 @@
 """Every expected figure here is worked out by hand from the few records above it."""
 
 import json
+from collections.abc import Sequence
 from datetime import date, timedelta
 from itertools import count
 from pathlib import Path
@@ -99,7 +100,11 @@ def test_expected_revenue_is_the_shared_rule(case):
 
 
 def test_expected_revenue_leaves_out_closed_deals():
-    deals = [deal("New", 1_000, probability=10), deal("Won", 9_999, probability=100), deal("Lost", 9_999, probability=0)]
+    deals = [
+        deal("New", 1_000, probability=10),
+        deal("Won", 9_999, probability=100),
+        deal("Lost", 9_999, probability=0),
+    ]
     assert figures(deals, [], TODAY).expected_revenue == 100
 
 
@@ -143,7 +148,12 @@ def test_the_first_and_last_day_of_the_12_months_and_the_day_either_side():
 
 
 def test_wins_are_counted_in_the_month_they_closed():
-    deals = [won(10, date(2026, 2, 1)), won(5, date(2026, 2, 28)), won(7, date(2026, 3, 1)), deal("Lost", 9, date(2026, 2, 3))]
+    deals = [
+        won(10, date(2026, 2, 1)),
+        won(5, date(2026, 2, 28)),
+        won(7, date(2026, 3, 1)),
+        deal("Lost", 9, date(2026, 2, 3)),
+    ]
     by_month = {m.month.month: (m.value, m.count) for m in figures(deals, [], TODAY).months}
     assert (by_month[2], by_month[3], by_month[4]) == ((15, 2), (7, 1), (0, 0))
 
@@ -151,15 +161,18 @@ def test_wins_are_counted_in_the_month_they_closed():
 # Win rate
 
 
-@pytest.mark.parametrize(("wins", "losses", "rate"), [
-    (0, 0, None),
-    (1, 0, 100),
-    (0, 1, 0),
-    (1, 1, 50),
-    (1, 7, 13),  # 12.5 rounds up
-    (2, 1, 67),
-    (1, 2, 33),
-])
+@pytest.mark.parametrize(
+    ("wins", "losses", "rate"),
+    [
+        (0, 0, None),
+        (1, 0, 100),
+        (0, 1, 0),
+        (1, 1, 50),
+        (1, 7, 13),  # 12.5 rounds up
+        (2, 1, 67),
+        (1, 2, 33),
+    ],
+)
 def test_win_rate(wins, losses, rate):
     deals = [deal("Won")] * wins + [deal("Lost")] * losses + [deal("New")] * 3
     found = figures(deals, [], TODAY)
@@ -169,30 +182,36 @@ def test_win_rate(wins, losses, rate):
 # Funnel
 
 
-def funnel(deals: list[Deal], changes: list[Change] = []) -> list[int]:
+def funnel(deals: list[Deal], changes: Sequence[Change] = ()) -> list[int]:
     found = figures(deals, changes, TODAY).funnel
     assert [f.stage for f in found] == ["New", "Qualified", "Proposal", "Negotiation", "Won"]
     return [f.value for f in found]
 
 
-@pytest.mark.parametrize(("stage", "expected"), [
-    ("New", [10, 0, 0, 0, 0]),
-    ("Qualified", [10, 10, 0, 0, 0]),
-    ("Proposal", [10, 10, 10, 0, 0]),
-    ("Negotiation", [10, 10, 10, 10, 0]),
-    ("Won", [10, 10, 10, 10, 10]),
-])
+@pytest.mark.parametrize(
+    ("stage", "expected"),
+    [
+        ("New", [10, 0, 0, 0, 0]),
+        ("Qualified", [10, 10, 0, 0, 0]),
+        ("Proposal", [10, 10, 10, 0, 0]),
+        ("Negotiation", [10, 10, 10, 10, 0]),
+        ("Won", [10, 10, 10, 10, 10]),
+    ],
+)
 def test_an_open_or_won_deal_counts_in_its_stage_and_every_one_before(stage, expected):
     assert funnel([deal(stage, 10)]) == expected
 
 
-@pytest.mark.parametrize(("lost_from", "expected"), [
-    ("New", [10, 0, 0, 0, 0]),
-    ("Qualified", [10, 10, 0, 0, 0]),
-    ("Proposal", [10, 10, 10, 0, 0]),
-    ("Negotiation", [10, 10, 10, 10, 0]),
-    ("Won", [10, 10, 10, 10, 0]),
-])
+@pytest.mark.parametrize(
+    ("lost_from", "expected"),
+    [
+        ("New", [10, 0, 0, 0, 0]),
+        ("Qualified", [10, 10, 0, 0, 0]),
+        ("Proposal", [10, 10, 10, 0, 0]),
+        ("Negotiation", [10, 10, 10, 10, 0]),
+        ("Won", [10, 10, 10, 10, 0]),
+    ],
+)
 def test_a_lost_deal_counts_up_to_the_stage_it_was_lost_from(lost_from, expected):
     lost = deal("Lost", 10)
     assert funnel([lost], [change(lost, lost_from, "Lost")]) == expected
@@ -333,10 +352,16 @@ def test_the_latest_10_activities_and_stage_changes_together(client, db):
         (kind, f"0{day}") for day in (7, 6, 5, 4, 3) for kind in ("stage", "activity")
     ]
     assert (recent[0]["name"], recent[0]["deal_id"], recent[0]["from_stage"], recent[0]["to_stage"]) == (
-        "Renewal", deal_id, "New", "Qualified",
+        "Renewal",
+        deal_id,
+        "New",
+        "Qualified",
     )
     assert (recent[1]["name"], recent[1]["contact_id"], recent[1]["type"], recent[1]["description"]) == (
-        "Maria Lopez", contact_id, "Call", "call 7",
+        "Maria Lopez",
+        contact_id,
+        "Call",
+        "call 7",
     )
 
 

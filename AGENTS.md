@@ -21,6 +21,8 @@ Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (w
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Tests
+## Checks
 
-`npm test` runs everything: type checks, unit tests (frontend and backend), then the end-to-end tests in Chrome. It fails if any of them fail. Run it before you call a piece of work finished, and fix what fails
+`npm run check` runs everything: formatting (Prettier and ruff format), lint (ESLint and ruff check), type checks (tsc and ty), a secret scan (gitleaks), and `npm test`, which is the unit tests (frontend and backend, each needing at least 80% coverage) then the end-to-end tests in Chrome. It fails if any of them fail. Run it before you call a piece of work finished, and fix what fails
+
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. gitleaks has to be installed separately

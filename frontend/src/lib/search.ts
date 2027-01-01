@@ -2,7 +2,10 @@ type Text = string | null | undefined
 
 /** Ignores case and accents, so "cafe" finds "Café". */
 export function simplify(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
 }
 
 /** Every word typed has to be found somewhere in the texts, in any order. */

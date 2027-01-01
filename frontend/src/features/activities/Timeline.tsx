@@ -114,11 +114,15 @@ function FollowUp({ entry, on }: { entry: Entry; on: string }) {
   const { done, markDone } = useMarkDone(entry)
   const overdue = entry.overdue && !done
   return (
-    <label className={`mt-1.5 inline-flex max-w-full cursor-pointer items-baseline gap-2 text-small ${done ? 'text-quiet' : ''}`}>
+    <label
+      className={`mt-1.5 inline-flex max-w-full cursor-pointer items-baseline gap-2 text-small ${done ? 'text-quiet' : ''}`}
+    >
       <input
         type="checkbox"
         checked={done}
-        onChange={(event) => void markDone(event.target.checked).catch((error: unknown) => sayProblem(messageOf(error)))}
+        onChange={(event) =>
+          void markDone(event.target.checked).catch((error: unknown) => sayProblem(messageOf(error)))
+        }
         className="size-4 shrink-0 translate-y-0.5 accent-ink"
       />
       <span className="min-w-0 wrap-anywhere">

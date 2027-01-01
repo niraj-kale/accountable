@@ -8,8 +8,9 @@ record numbers when it saves them.
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from itertools import pairwise
 
-from .rules import OPEN_STAGES, USUAL_PROBABILITY
+from .rules import OPEN_STAGES, USUAL_PROBABILITY, StageName
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,7 @@ LOST_DEALS = [
 
 # Days ago, type, who or which deal, what happened, then a follow-up: days from today, next step
 # and whether it's done. A deal is written as (name, organization).
-RECENT_ACTIVITIES = [
+RECENT_ACTIVITIES: list[tuple] = [
     (0, "Call", "Theo Marsh", "Agreed the final price"),
     (0, "Email", "Maria Lopez", "Sent the renewal terms for next year", 0, "Confirm the renewal price"),
     (1, "Call", "Grace Kim", "Wants the new branch open by spring"),
@@ -189,25 +190,53 @@ RECENT_ACTIVITIES = [
     (3, "Email", "Priya Nair", "Sent the practice system contract to review", 7, "Share two customer references"),
     (4, "Call", ("Backup and recovery", "Wren & Co"), "Happy with the quote", 4, "Send the support contract to sign"),
     (4, "Note", "Sofia Marino", "Met at the hospitality fair. Wants Wi-Fi for 400 guests"),
-    (5, "Call", ("Booking system", "Coastline Hotels"), "Asked for a demonstration with the front desk team",
-     5, "Walk through the booking system"),
+    (
+        5,
+        "Call",
+        ("Booking system", "Coastline Hotels"),
+        "Asked for a demonstration with the front desk team",
+        5,
+        "Walk through the booking system",
+    ),
     (5, "Email", "Zoe Campbell", "Asked for last year's invoices"),
-    (6, "Note", ("Tablet rollout", "Bluebird Nurseries"), "Needs 24 tablets, all in rugged cases",
-     -1, "Check stock for 24 tablets"),
+    (
+        6,
+        "Note",
+        ("Tablet rollout", "Bluebird Nurseries"),
+        "Needs 24 tablets, all in rugged cases",
+        -1,
+        "Check stock for 24 tablets",
+    ),
     (6, "Call", "Elena Petrova", "Confirmed the size of both warehouses", 14, "Price the extra access points"),
     (7, "Email", ("Support contract", "Fairway Insurance"), "They accepted the longer response times"),
-    (8, "Call", ("Site office setup", "Granite Peak Builders"), "Site opens next month",
-     11, "Arrange the site visit"),
-    (9, "Note", "Isabel Moreau", "Wants the review done before their audit",
-     19, "Follow up on the security review"),
-    (9, "Email", ("Support contract", "Summit Physio"), "Sent the proposal to both partners",
-     -2, "Ask if the proposal went to the partners"),
-    (10, "Call", ("Till system upgrade", "Larkspur Interiors"), "Wants a lower price for three shops",
-     -3, "Send the revised quote"),
+    (8, "Call", ("Site office setup", "Granite Peak Builders"), "Site opens next month", 11, "Arrange the site visit"),
+    (9, "Note", "Isabel Moreau", "Wants the review done before their audit", 19, "Follow up on the security review"),
+    (
+        9,
+        "Email",
+        ("Support contract", "Summit Physio"),
+        "Sent the proposal to both partners",
+        -2,
+        "Ask if the proposal went to the partners",
+    ),
+    (
+        10,
+        "Call",
+        ("Till system upgrade", "Larkspur Interiors"),
+        "Wants a lower price for three shops",
+        -3,
+        "Send the revised quote",
+    ),
     (11, "Note", "Daniel Boateng", "Laptops have to arrive before the new term"),
     (12, "Call", "Hugo Finch", "Showed two screen sizes. Prefers the larger one"),
-    (13, "Call", ("Fleet tracking", "Northgate Logistics"), "Signing was put back by their finance team",
-     -9, "Agree a new signing date"),
+    (
+        13,
+        "Call",
+        ("Fleet tracking", "Northgate Logistics"),
+        "Signing was put back by their finance team",
+        -9,
+        "Agree a new signing date",
+    ),
     (14, "Email", "Victor Hollis", "Sent an outline price for the server move"),
     (15, "Call", "Hannah Fischer", "Pleased with the card machines. Interested in support"),
     (16, "Note", "Rosa Jimenez", "Has three clients who might need new laptops"),
@@ -316,9 +345,9 @@ def build_sample(today: date) -> Records:
             deal_index[name, organization] = len(deals) - 1
         return len(deals) - 1
 
-    def add_moves(deal: int, path: list[str], last: date, gap: int) -> None:
+    def add_moves(deal: int, path: list[StageName], last: date, gap: int) -> None:
         """Moves through each stage in turn, reaching the last one on the given day."""
-        steps = list(zip(path, path[1:]))
+        steps = list(pairwise(path))
         for i, (from_stage, to_stage) in enumerate(steps):
             moves.append((deal, from_stage, to_stage, last - timedelta(days=gap * (len(steps) - 1 - i))))
 
@@ -358,7 +387,7 @@ def build_sample(today: date) -> Records:
     for i, (name, organization, value, days_ago, lost_from) in enumerate(LOST_DEALS):
         lost_on = ago(days_ago)
         gap = 7 + i % 6
-        path = [*OPEN_STAGES[: OPEN_STAGES.index(lost_from) + 1], "Lost"]
+        path: list[StageName] = [*OPEN_STAGES[: OPEN_STAGES.index(lost_from) + 1], "Lost"]
         deal = add_deal("Lost", name, organization, value, lost_on, lost_on - timedelta(days=gap * len(path)))
         add_moves(deal, path, lost_on, gap)
         add_activity(lost_on - timedelta(days=gap), *EARLIER[(i + 3) % len(EARLIER)], deal=deal)

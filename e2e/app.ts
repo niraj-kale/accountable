@@ -55,7 +55,12 @@ export class Program {
   private readonly child: ChildProcess
 
   constructor(command: string, args: string[], options: { cwd?: string; env: NodeJS.ProcessEnv }) {
-    this.child = spawn(command, args, { cwd: root, ...options, detached: !windows, shell: windows && command === 'npm' })
+    this.child = spawn(command, args, {
+      cwd: root,
+      ...options,
+      detached: !windows,
+      shell: windows && command === 'npm',
+    })
     this.child.stdout?.on('data', (text) => (this.output += text))
     this.child.stderr?.on('data', (text) => (this.output += text))
     this.ended = new Promise((done) => this.child.once('close', done))
@@ -70,7 +75,10 @@ export class Program {
       if (windows) await run('taskkill', ['/pid', String(this.child.pid), '/t', '/f']).catch(() => {})
       else process.kill(-this.child.pid, 'SIGTERM')
     }
-    const stopped = await Promise.race([this.ended.then(() => true), new Promise((late) => setTimeout(late, 10_000, false))])
+    const stopped = await Promise.race([
+      this.ended.then(() => true),
+      new Promise((late) => setTimeout(late, 10_000, false)),
+    ])
     if (!stopped) {
       if (!windows && this.child.pid) process.kill(-this.child.pid, 'SIGKILL')
       throw new Error(`It didn't stop when asked to. ${this.output}`)
@@ -172,7 +180,11 @@ export class App {
   private async template(records: Records): Promise<string> {
     const path = join(this.folder, 'templates', `${records}.db`)
     if (!existsSync(path)) {
-      const command = { sample: ['-m', 'accountable', 'seed'], empty: ['-m', 'accountable', 'clear'], big: ['-m', 'tests.big_data'] }
+      const command = {
+        sample: ['-m', 'accountable', 'seed'],
+        empty: ['-m', 'accountable', 'clear'],
+        big: ['-m', 'tests.big_data'],
+      }
       await run(python, command[records], { cwd: join(root, 'backend'), env: this.environment(path) })
     }
     return path

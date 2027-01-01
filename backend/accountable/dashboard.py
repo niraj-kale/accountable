@@ -62,7 +62,7 @@ def _won_in(month: date, won: list) -> Month:
     return Month(month=month, value=_value(deals), count=len(deals))
 
 
-def _open_stage(stage: str, open_deals: list) -> OpenStage:
+def _open_stage(stage: rules.StageName, open_deals: list) -> OpenStage:
     deals = [deal for deal in open_deals if deal.stage == stage]
     return OpenStage(stage=stage, value=_value(deals), expected=_expected(deals), count=len(deals))
 
