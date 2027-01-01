@@ -5,20 +5,20 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import { LeaveGuard } from './LeaveGuard'
 
-/** Two forms with something typed in both, where the second can be closed. */
-function TwoForms() {
+/** Two forms with something typed in the first, where the second can be closed. */
+function TwoForms({ second }: { second: () => boolean }) {
   const [both, setBoth] = useState(true)
   return (
     <>
       <LeaveGuard />
-      {both && <LeaveGuard />}
+      {both && <LeaveGuard when={second} />}
       <button onClick={() => setBoth(false)}>Close the second</button>
     </>
   )
 }
 
-async function show() {
-  const router = createMemoryRouter([{ path: '/', element: <TwoForms /> }, { path: '/deals', element: 'Deals' }])
+async function show(second = () => true) {
+  const router = createMemoryRouter([{ path: '/', element: <TwoForms second={second} /> }, { path: '/deals', element: 'Deals' }])
   render(<RouterProvider router={router} />)
   return { user: userEvent.setup(), leave: () => act(() => router.navigate('/deals')) }
 }
@@ -39,4 +39,22 @@ it('still asks for the first form once the second is closed', async () => {
   await leave()
   await user.click(screen.getByRole('button', { name: 'Keep editing' }))
   expect(screen.getByRole('button', { name: 'Close the second' })).toBeInTheDocument()
+})
+
+it('asks for the first form while the second has nothing to lose', async () => {
+  const { leave } = await show(() => false)
+  await leave()
+  expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+})
+
+it('asks nothing when there is nothing to lose by the time the page is left', async () => {
+  let typed = true
+  const router = createMemoryRouter([{ path: '/', element: <LeaveGuard when={() => typed} /> }, { path: '/deals', element: 'Deals' }])
+  render(<RouterProvider router={router} />)
+  const closeTab = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(closeTab()).toBe(false)
+  typed = false
+  expect(closeTab()).toBe(true)
+  await act(() => router.navigate('/deals'))
+  expect(await screen.findByText('Deals')).toBeInTheDocument()
 })

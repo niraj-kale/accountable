@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { ignoreStraySecondPresses } from './secondPress'
 
@@ -56,6 +57,49 @@ it('two separate clicks both count', async () => {
   expect(pressed.mock.calls).toEqual([['First'], ['Second']])
 })
 
+const later = (wait: number) => new Promise((done) => setTimeout(done, wait))
+
+it('a click that only closed a calendar is not the first half of a double click', async () => {
+  render(
+    <>
+      <DialogTrigger>
+        <Button>Calendar</Button>
+        <Popover data-calendar>
+          <Dialog aria-label="Calendar">October</Dialog>
+        </Popover>
+      </DialogTrigger>
+      <Moving />
+    </>,
+  )
+  const first = button('First')
+  await userEvent.click(button('Calendar'))
+  await userEvent.click(document.body)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  act(() => clickAgain(first))
+  act(() => clickAgain(button('Second'), 3))
+  expect(pressed.mock.calls).toEqual([['First']])
+})
+
+it('a click counts when the one before it never reached the page', async () => {
+  render(<Moving />)
+  await userEvent.click(button('First'))
+  await later(1100)
+  act(() => clickAgain(button('Second')))
+  act(() => clickAgain(button('Third'), 3))
+  expect(pressed.mock.calls).toEqual([['First'], ['Second']])
+})
+
+it('a second click that is held down is still ignored when it is let go', async () => {
+  render(<Moving />)
+  await userEvent.click(button('First'))
+  const press = (type: string) => button('Second').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 2 }))
+  press('mousedown')
+  await later(1100)
+  press('mouseup')
+  press('click')
+  expect(pressed.mock.calls).toEqual([['First']])
+})
+
 it('a double click on something that stays put counts twice, wherever in it the clicks land', async () => {
   render(
     <button onClick={() => pressed('Sort')}>
@@ -88,7 +132,7 @@ it('the same key counts again after another key, or a moment later', async () =>
   button('First').focus()
   await userEvent.keyboard('{Enter}{Shift}{Enter}')
   expect(pressed.mock.calls).toEqual([['First'], ['Second']])
-  await new Promise((later) => setTimeout(later, 600))
+  await later(600)
   button('Third').focus()
   await userEvent.keyboard('{Enter}')
   expect(pressed).toHaveBeenLastCalledWith('Third')

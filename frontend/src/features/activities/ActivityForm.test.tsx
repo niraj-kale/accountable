@@ -155,6 +155,20 @@ it('the second half of a double click does nothing once the first has saved', as
   expect(sent).toHaveLength(1)
 })
 
+it('quick clicks do nothing more once the first has saved, however many there are', async () => {
+  const { user } = show()
+  const clickAfter = async (wait: number) => {
+    await act(() => new Promise((done) => setTimeout(done, wait)))
+    await user.click(screen.getByRole('button', { name: 'Log call' }))
+  }
+  await user.type(what(), 'Agreed the new price')
+  for (const wait of [0, 250, 250, 250, 250]) await clickAfter(wait)
+  expect(sent).toHaveLength(1)
+  // After a pause, the reply says what's missing again
+  await clickAfter(600)
+  await waitFor(() => expect(sent).toHaveLength(2))
+})
+
 it('another activity can be logged straight after the last', async () => {
   const { user } = show()
   for (const text of ['First', 'Second']) {

@@ -318,3 +318,45 @@ it('a date that is only half typed can be cleared, and typed again', async () =>
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]!.body).toMatchObject({ close_date: '2026-12-31' })
 })
+
+it.each([
+  ['half typed', null, 0, '1122', '11/22/yyyy'],
+  ['with a part deleted', '2026-12-03', 1, '{Backspace}', '12/dd/2026'],
+] as const)('asks before losing a date %s', async (_, close_date, part, typed, shown) => {
+  const onClose = vi.fn()
+  const user = await show({ deal: { ...DEAL, close_date }, onClose })
+  await user.click(partOfDate(part))
+  await user.keyboard(typed)
+  for (const leave of [() => user.keyboard('{Escape}'), () => user.click(screen.getByRole('button', { name: 'Cancel' }))]) {
+    expect(closeDate()).toBe(shown)
+    await leave()
+    expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement))
+  }
+  await user.keyboard('{Escape}')
+  await user.click(screen.getByRole('button', { name: 'Leave without saving' }))
+  expect(onClose).toHaveBeenCalledOnce()
+})
+
+it("asks before losing a date that doesn't exist", async () => {
+  const onClose = vi.fn()
+  const user = await show({ onClose })
+  await user.click(partOfDate(0))
+  await user.keyboard('02312026')
+  expect(closeDate()).toBe('2/31/2026')
+  await user.keyboard('{Escape}')
+  expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+it('asks nothing once a half-typed date is cleared', async () => {
+  const onClose = vi.fn()
+  const user = await show({ onClose })
+  await user.click(partOfDate(0))
+  await user.keyboard('1122')
+  await user.click(screen.getByRole('button', { name: 'Clear close date' }))
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledOnce()
+})

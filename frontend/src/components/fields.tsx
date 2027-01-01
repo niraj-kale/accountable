@@ -198,6 +198,12 @@ function dateProblem(box: HTMLElement | null, date: string | null): string | und
   return shown === `${month}/${day}/${year}` ? undefined : "There's no such date. Check the day."
 }
 
+/** Whether any date in a form shows something the form doesn't have, such as half a date. */
+export function hasUnfinishedDate(form: HTMLElement | null): boolean {
+  const boxes = form?.querySelectorAll<HTMLElement>('[data-date]') ?? []
+  return [...boxes].some((box) => dateProblem(box, box.dataset.date || null) !== undefined)
+}
+
 /** Typed a part at a time or picked from a calendar. The value is text such as 2026-12-31, or null. */
 export function DateField({ name, label, className, hideLabel }: DateProps) {
   const id = useId()
@@ -253,6 +259,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
         </span>
         <Group
           ref={parts}
+          data-date={value ?? ''}
           onKeyDownCapture={ignoreUndo}
           className={`${OUTLINE} group/date flex items-center pr-1 pl-2.5 has-[[role=spinbutton]:focus]:outline-2 has-[[role=spinbutton]:focus]:outline-ink ${problem ? 'border-raspberry-deep' : ''}`}
         >
@@ -281,7 +288,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
           </AriaButton>
         </Group>
         <Problem id={id} text={problem} />
-        <Popover className="z-30 animate-appear rounded-panel bg-panel p-4 shadow-dialog">
+        <Popover data-calendar className="z-30 animate-appear rounded-panel bg-panel p-4 shadow-dialog">
           <Dialog className="outline-none">
             <Calendar>
               <header className="mb-2 flex items-center justify-between">

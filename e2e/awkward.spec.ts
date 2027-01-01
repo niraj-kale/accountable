@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { card, choose, dialog, doubleClick, message, openRecord, openTable, panel, row, rows, search, typeDate } from './helpers.ts'
+import { card, choose, dialog, doubleClick, message, openRecord, openTable, panel, question, row, rows, search, typeDate } from './helpers.ts'
 
 const NAMES = [
   `O'Brien "the" & <b>Bold</b> Ltd`,
@@ -98,6 +98,58 @@ test('a double click on Log call logs one call, without an error', async ({ page
   await expect(entries).toHaveCount(before + 1)
   await expect(page.getByText('Say what happened.')).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+})
+
+for (const clicks of [2, 5]) {
+  test(`${clicks} quick clicks on a button save once when the first only closes a calendar`, async ({ page }) => {
+    await openTable(page, 'Deals')
+    await page.getByRole('main').getByRole('button', { name: 'Add deal' }).click()
+    await page.keyboard.type('Calendar open')
+    await page.waitForTimeout(250)
+    await dialog(page).getByRole('button', { name: 'Choose close date' }).click()
+    await expect(page.getByRole('grid')).toBeVisible()
+    // The form is hidden from everything but the eye while its calendar is open
+    await doubleClick(page, page.locator('form button[type=submit]'), 200, clicks)
+    await expect(message(page)).toContainText('Calendar open added.')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL('/deals')
+    await search(page).fill('calendar open')
+    await expect(rows(page)).toHaveCount(1)
+
+    await openRecord(page, 'Contacts', 'Maria Lopez')
+    const entries = panel(page, 'Timeline').getByRole('listitem')
+    await expect(entries.first()).toBeVisible()
+    const before = await entries.count()
+    await page.getByRole('main').getByRole('textbox', { name: 'What happened' }).fill('Calendar open')
+    await page.getByRole('button', { name: 'Choose follow-up date' }).click()
+    await expect(page.getByRole('grid')).toBeVisible()
+    await doubleClick(page, page.locator('form button[type=submit]'), 200, clicks)
+    await expect(message(page)).toContainText('Call logged.')
+    await expect(entries).toHaveCount(before + 1)
+    await expect(page.getByText('Say what happened.')).toHaveCount(0)
+  })
+}
+
+test('a half-typed date is never lost without asking', async ({ page }) => {
+  await openTable(page, 'Contacts')
+  await page.getByRole('link', { name: 'Deals', exact: true }).first().click()
+  await expect(page).toHaveURL('/deals')
+  await page.getByRole('main').getByRole('button', { name: 'Add deal' }).click()
+  await typeDate(page, 'Close date', '11/22')
+  const leave = [
+    () => dialog(page).getByRole('button', { name: 'Cancel' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => page.goBack(),
+  ]
+  for (const way of leave) {
+    await way()
+    await question(page).getByRole('button', { name: 'Keep editing' }).click()
+    await expect(question(page)).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Close date' })).toHaveText(/11\W*22\W*yyyy/)
+  }
+  await page.goBack()
+  await question(page).getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page).toHaveURL('/contacts')
 })
 
 test('a date has a button to clear it as soon as any of it is typed', async ({ page }) => {

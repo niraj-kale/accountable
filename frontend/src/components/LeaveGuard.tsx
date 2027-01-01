@@ -1,15 +1,20 @@
-import { useEffect, useId, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react'
 import { useBlocker } from 'react-router'
 import { Question } from './Dialog'
 
 /** Passed along when a page is left because its record was deleted, so nothing is asked. */
 export const RECORD_DELETED = { recordDeleted: true }
 
+interface Guard {
+  id: string
+  hasSomethingToLose: () => boolean
+}
+
 /** Every guard on the page, oldest first. The router takes only one blocker, so the latest asks for them all. */
-let guards: readonly string[] = []
+let guards: readonly Guard[] = []
 const listeners = new Set<() => void>()
 
-function setGuards(next: readonly string[]) {
+function setGuards(next: readonly Guard[]) {
   guards = next
   for (const listener of listeners) listener()
 }
@@ -20,20 +25,26 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Put on the page only while there's something to lose. Asks before a link, the browser's Back
- * button, or closing the tab loses it.
+ * Asks before a link, the browser's Back button, or closing the tab loses something. Put it on the
+ * page only while there's something to lose, or give it `when`, which is called as the page is left.
  */
-export function LeaveGuard() {
+export function LeaveGuard({ when = () => true }: { when?: () => boolean }) {
   const id = useId()
-  const isLatest = useSyncExternalStore(subscribe, () => guards.at(-1) === id)
+  const latestWhen = useRef(when)
   useEffect(() => {
-    setGuards([...guards, id])
-    return () => setGuards(guards.filter((other) => other !== id))
+    latestWhen.current = when
+  })
+  const isLatest = useSyncExternalStore(subscribe, () => guards.at(-1)?.id === id)
+  useEffect(() => {
+    setGuards([...guards, { id, hasSomethingToLose: () => latestWhen.current() }])
+    return () => setGuards(guards.filter((other) => other.id !== id))
   }, [id])
 
   // Browsers show a question of their own when a tab is closed or refreshed.
   useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    const warn = (event: BeforeUnloadEvent) => {
+      if (latestWhen.current()) event.preventDefault()
+    }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
@@ -44,7 +55,8 @@ export function LeaveGuard() {
 function Blocker() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     const samePage = currentLocation.pathname === nextLocation.pathname
-    return !samePage && !(nextLocation.state as Partial<typeof RECORD_DELETED> | null)?.recordDeleted
+    if (samePage || (nextLocation.state as Partial<typeof RECORD_DELETED> | null)?.recordDeleted) return false
+    return guards.some((guard) => guard.hasSomethingToLose())
   })
   return blocker.state === 'blocked' ? <LeaveQuestion onStay={blocker.reset} onLeave={blocker.proceed} /> : null
 }

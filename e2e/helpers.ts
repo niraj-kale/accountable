@@ -92,13 +92,18 @@ export async function typeDate(page: Page, label: string, text: string): Promise
   await page.keyboard.type(text.replaceAll('/', ''))
 }
 
-/** A double click as a person does it, with a gap long enough for the page to change in between. */
-export async function doubleClick(page: Page, target: Locator, gap = 150): Promise<void> {
+/**
+ * A double click as a person does it, with a gap long enough for the page to change in between. More
+ * clicks than two stay in the same place, whatever is there by then.
+ */
+export async function doubleClick(page: Page, target: Locator, gap = 150, clicks = 2): Promise<void> {
   const { x, y } = await middle(target)
   await page.mouse.click(x, y)
-  await page.waitForTimeout(gap)
-  await page.mouse.down({ clickCount: 2 })
-  await page.mouse.up({ clickCount: 2 })
+  for (let clickCount = 2; clickCount <= clicks; clickCount++) {
+    await page.waitForTimeout(gap)
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
+  }
   // Long enough for the second click to have done something
   await page.waitForTimeout(300)
 }

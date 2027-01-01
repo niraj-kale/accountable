@@ -39,7 +39,7 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
   const form = useForm<Values>({ defaultValues: defaults as DefaultValues<Values> })
   const element = useRef<HTMLFormElement>(null)
   const saving = useRef(false)
-  const savedAt = useRef(-Infinity)
+  const lastPress = useRef(-Infinity)
   const { isDirty } = form.formState
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -68,14 +68,17 @@ export function useSavingForm<Values extends FieldValues, Saved>(options: Option
       return
     }
     onSaved(saved, form)
-    savedAt.current = performance.now()
+    lastPress.current = performance.now()
   })
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    // A form that stays open is emptied once it's saved, so a second press would find nothing typed.
-    const pressedAgain = !isDirty && performance.now() - savedAt.current < PRESSED_AGAIN
-    if (saving.current || pressedAgain) return
+    if (saving.current) return
+    // A form that stays open is emptied once it's saved, so another quick press would find nothing typed.
+    if (!isDirty && performance.now() - lastPress.current < PRESSED_AGAIN) {
+      lastPress.current = performance.now()
+      return
+    }
     saving.current = true
     try {
       await submit(event)

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FormProvider, type FieldValues } from 'react-hook-form'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { hasUnfinishedDate } from './fields'
 import { LeaveGuard, LeaveQuestion } from './LeaveGuard'
 import { SaveProblem, useFocusFirst, useSavingForm } from './useSavingForm'
 
@@ -31,7 +32,9 @@ export function FormDialog<Values extends FieldValues, Saved>(props: Props<Value
   const { isDirty, isSubmitting } = form.formState
   useFocusFirst(formProps.ref)
 
-  const close = () => (isDirty ? setAsking(true) : onClose())
+  // Half a date isn't one of the form's values yet, so the form doesn't count it as a change.
+  const hasChanges = () => isDirty || hasUnfinishedDate(formProps.ref.current)
+  const close = () => (hasChanges() ? setAsking(true) : onClose())
   return (
     <Dialog title={title} onClose={close}>
       <FormProvider {...form}>
@@ -46,7 +49,7 @@ export function FormDialog<Values extends FieldValues, Saved>(props: Props<Value
           </div>
         </form>
       </FormProvider>
-      {isDirty && <LeaveGuard />}
+      <LeaveGuard when={hasChanges} />
       {asking && <LeaveQuestion onStay={() => setAsking(false)} onLeave={onClose} />}
     </Dialog>
   )

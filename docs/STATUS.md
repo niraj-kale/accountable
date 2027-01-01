@@ -78,6 +78,16 @@ Nits:
 
 - [x] **Double-clicking a button that closes a form could open another record.** The form was gone by the second click, which landed on the table row underneath. Nothing was lost or saved twice. In the same way, pressing Enter twice in the form for adding a record saved it once, then opened a new, empty form, and pressing Space twice on Cancel opened the form again. The form now closes and nothing else happens
 
+### Sixth review
+
+Another review of the same branch, on January 1, 2027. It found nothing important, and the security pass found nothing. Both nits are fixed, along with a third found while testing them. All have new tests.
+
+Nits:
+
+- [x] **Quick clicks on a button did nothing if the first one only closed a calendar.** With the calendar open in the deal form, the first click on Add deal closes the calendar, and every quick click after it was ignored, with nothing to say so. "Log call" did the same. Nothing was lost, and clicking again after a pause worked. The fifth review's fix caused this. The second click now counts. So does a click whose first half never reached the page, such as the one that brings Chrome's window to the front, though that was only tried by imitating it
+- [x] **A half-typed date was lost without asking.** Closing a form with Cancel, Escape or the browser's Back button asks first if anything has changed, but a date with only some of its parts typed didn't count as a change. It does now, and so do a date with a part deleted and a day that doesn't exist
+- [x] **Four or more quick clicks on "Log call" showed an error after saving.** The third review's fix ignored clicks for half a second after saving, so a later one sent the emptied form, which said "Say what happened." Quick clicks are now ignored until there's a pause
+
 ## Commands
 
 Install Node.js 24 or later and uv first, then run these in the project folder:
