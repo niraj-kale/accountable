@@ -35,4 +35,4 @@ Testing will cover:
 
 The tests use a database of their own, so running them never changes your data.
 
-GitHub Actions runs `npm run check` on every push to any branch, from `.github/workflows/ci.yml`.
+GitHub Actions runs `npm run check:quick` on every push to any branch, from `.github/workflows/ci.yml`. It leaves out the end-to-end tests.

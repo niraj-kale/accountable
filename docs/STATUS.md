@@ -139,7 +139,7 @@ Two project subagents are in `.claude/agents/`, both on Sonnet. Each has been ru
 
 ## CI
 
-`.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It scans the whole history for secrets with gitleaks first, then installs Node.js 26 and the latest uv, and runs `npm run check` with the runner's Google Chrome. It uses no secrets. If an end-to-end test fails, the Playwright report can be downloaded from the run.
+`.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It scans the whole history for secrets with gitleaks first, then installs Node.js 26 and the latest uv, and runs `npm run check:quick`. It uses no secrets. It doesn't run the end-to-end tests, so run `npm run check` locally for those.
 
 Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened, and with that fix it passed on GitHub.
 
@@ -147,7 +147,7 @@ A later run failed the test that starts a second copy of the app. Vite refused t
 
 Tests that depend on how fast the computer is have now failed four times: a timeline counted before it had loaded, double clicks, a key pressed twice, and the speed test below. ESLint now refuses Playwright's `dblclick` in `e2e/`, and the last two tests that used it use `doubleClick`. The rule can't catch a key pressed twice with a timed wait between.
 
-Still open: the speed test that sorts Deals has failed twice on a Mac (102 ms and 107 ms, limit 100) and passed when run again. It allows 300 ms on GitHub.
+Still open: the speed test that sorts Deals has failed twice on a Mac (102 ms and 107 ms, limit 100) and passed when run again. CI no longer runs it.
 
 ## Commands
 
