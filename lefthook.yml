@@ -1,0 +1,36 @@
+# Runs before each commit: formats the staged files, then checks the project. No tests, so that it stays quick.
+# `npm run setup` installs it.
+
+# Refuse the commit if lefthook can't be found, rather than let it through unchecked
+assert_lefthook_installed: true
+# So that `**` also matches no folders at all
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: prettier
+      glob:
+        - '{frontend,e2e}/**'
+        - eslint.config.js
+      run: npx --no-install prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: ruff-format
+      glob: 'backend/**/*.py'
+      run: uv run --no-sync ruff format {staged_files}
+      stage_fixed: true
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            run: npm run check:eslint
+          - name: ruff
+            run: npm run check:ruff
+          - name: tsc
+            run: npm run test:types
+          - name: ty
+            run: npm run check:ty
+          - name: gitleaks
+            run: gitleaks git . --staged --redact --no-banner
+            fail_text: gitleaks found a secret, or isn't installed (https://github.com/gitleaks/gitleaks)

@@ -11,6 +11,7 @@
   },
   "scripts": {
     "setup": "npm ci && uv sync --locked",
+    "prepare": "lefthook install",
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run --no-sync --directory backend python -m accountable serve --reload",
     "dev:web": "npm run dev --workspace frontend",
@@ -39,6 +40,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
+    "lefthook": "2.3.3",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.79.0"

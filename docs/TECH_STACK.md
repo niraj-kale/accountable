@@ -12,6 +12,7 @@ For now it runs locally. Later, Supabase will provide sign-in and the database, 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run setup` installs everything. Run it once, with an internet connection, after installing Node.js and uv
+- `npm run setup` also installs a git pre-commit hook, run by [lefthook](https://lefthook.dev) from `lefthook.yml`
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails, or if unit test coverage is under 80%
 - `npm run check` runs Prettier, ESLint, ruff, tsc, ty, gitleaks and `npm test`, and fails if any of them fails

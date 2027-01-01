@@ -104,6 +104,12 @@ ESLint 10 is used with an npm override, because `eslint-plugin-jsx-a11y` doesn't
 
 Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, was saved as `2/28/2026` without a word if Save was clicked straight from the date (FORM-4).
 
+## Hooks
+
+- **Before a commit** (`lefthook.yml`, installed by `npm run setup`): formats the staged files, then runs ESLint, ruff, tsc, ty and gitleaks. No tests
+- **When Claude Code finishes a turn** (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` and sends a failure back to be fixed. It does this once, then lets the turn end without checking again
+- **Before Claude Code uses a tool** (`.claude/hooks/protect-env.mjs`): blocks edits to `.env`, and any shell command that names it, even to read it. A command that reaches the file without naming it, such as through a wildcard or a script, isn't caught
+
 ## Commands
 
 Install Node.js 24 or later, uv and gitleaks first, then run these in the project folder:
