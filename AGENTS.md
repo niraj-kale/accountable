@@ -18,6 +18,7 @@ Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (w
 - `docs/STANDARDS.md`: coding guidelines to follow when writing code
 - `.claude/skills/brand/SKILL.md`: the look, for UI work
 - `docs/STATUS.md`: what's done so far
+- `docs/IMPROVE.md`: improving the harness. Follow it at Deploy, after the review fixes and before the merge
 
 Update `docs/STATUS.md` when you finish a piece of work
 

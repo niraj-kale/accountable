@@ -110,6 +110,10 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 - **When Claude Code finishes a turn** (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` and sends a failure back to be fixed. It does this once, then lets the turn end without checking again
 - **Before Claude Code uses a tool** (`.claude/hooks/protect-env.mjs`): blocks edits to `.env`, and any shell command that names it, even to read it. A command that reaches the file without naming it, such as through a wildcard or a script, isn't caught
 
+## Improving the harness
+
+`docs/IMPROVE.md` says how to improve the harness after a change. `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge.
+
 ## CI
 
 `.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It scans the whole history for secrets with gitleaks first, then installs Node.js 26 and the latest uv, and runs `npm run check` with the runner's Google Chrome. It uses no secrets. If an end-to-end test fails, the Playwright report can be downloaded from the run.
