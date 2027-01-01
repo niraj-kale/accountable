@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { join } from 'node:path'
 import { expect, root, test } from './app.ts'
 import { faintText } from './contrast.ts'
-import { column, dialog, openBoard, openRecord, openTable, rows, type Stage } from './helpers.ts'
+import { column, dialog, openBoard, openRecord, openTable, panel, question, rows, type Stage } from './helpers.ts'
 
 const LISTS = ['/', '/organizations', '/contacts', '/deals', '/pipeline'] as const
 
@@ -28,8 +28,71 @@ async function check(page: Page, path: string, name: string): Promise<void> {
 
 const nameOf = (path: string) => (path === '/' ? 'dashboard' : path.slice(1).replace('/', '-'))
 
+// Organization 3 has linked Qualified and Lost deals.
+const PAGES = [...LISTS, '/organizations/1', '/organizations/3', '/contacts/1', '/deals/1']
+
+/** The exact color, which shapes and charts use, then the label's background and text. */
+type Colors = Record<Stage, [string, string, string]>
+
+const MIDNIGHT = 'rgb(7, 59, 76)'
+const WHITE = 'rgb(255, 255, 255)'
+const SEA_MIST = 'rgb(205, 216, 219)'
+
+const LIGHT: Colors = {
+  New: ['rgb(6, 214, 160)', 'rgb(6, 214, 160)', MIDNIGHT],
+  Qualified: ['rgb(255, 193, 69)', 'rgb(255, 193, 69)', MIDNIGHT],
+  Proposal: ['rgb(247, 140, 107)', 'rgb(247, 140, 107)', MIDNIGHT],
+  Negotiation: ['rgb(17, 138, 178)', 'rgb(14, 116, 151)', WHITE],
+  Won: [MIDNIGHT, MIDNIGHT, WHITE],
+  Lost: [SEA_MIST, SEA_MIST, MIDNIGHT],
+}
+
+const DARK: Colors = {
+  ...LIGHT,
+  Won: [SEA_MIST, SEA_MIST, MIDNIGHT],
+  Lost: ['rgb(62, 92, 104)', 'rgb(62, 92, 104)', SEA_MIST],
+}
+
+async function checkColors(page: Page, colors: Colors): Promise<void> {
+  const stages = Object.keys(colors) as Stage[]
+  const label = (place: number, name: string) =>
+    rows(page).locator(`td:nth-child(${place}) span`).getByText(name, { exact: true }).first()
+  const checkLabel = async (place: number, name: string, [, background, text]: Colors[Stage]) => {
+    await expect(label(place, name), name).toHaveCSS('background-color', background)
+    await expect(label(place, name), name).toHaveCSS('color', text)
+  }
+
+  await openTable(page, 'Deals')
+  for (const stage of stages) await checkLabel(4, stage, colors[stage])
+  await openTable(page, 'Contacts')
+  await checkLabel(2, 'Lead', colors.New)
+  await checkLabel(2, 'Qualified', colors.Qualified)
+  await checkLabel(2, 'Customer', colors.Won)
+  await openBoard(page)
+  for (const stage of stages)
+    await expect(column(page, stage).locator('header i'), stage).toHaveCSS('background-color', colors[stage][0])
+  await openRecord(page, 'Deals', 'Annual renewal')
+  for (const stage of stages) {
+    const button = page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: stage })
+    await expect(button.locator('span'), stage).toHaveCSS('background-color', colors[stage][0])
+  }
+  await page.goto('/')
+  const funnel = panel(page, 'Sales funnel').locator('div.rounded-md')
+  // Lost deals aren't a step in the funnel
+  for (const [place, stage] of stages.filter((stage) => stage !== 'Lost').entries())
+    await expect(funnel.nth(place), stage).toHaveCSS('background-color', colors[stage][0])
+  await expect(page.locator('.recharts-area-curve')).toHaveCSS('stroke', colors.Won[0])
+  await expect(page.locator('.recharts-bar-rectangle path').first()).toHaveCSS('fill', colors.Won[0])
+}
+
+async function checkReadable(page: Page): Promise<void> {
+  // Dialogs and messages fade in
+  await page.waitForTimeout(300)
+  expect(await faintText(page), 'text that is hard to read').toEqual([])
+}
+
 test.describe('with the sample records', () => {
-  for (const path of [...LISTS, '/organizations/1', '/contacts/1', '/deals/1']) {
+  for (const path of PAGES) {
     test(path, ({ page }) => check(page, path, nameOf(path)))
   }
 
@@ -39,44 +102,10 @@ test.describe('with the sample records', () => {
     await dialog(page).getByRole('textbox', { name: 'Value' }).fill('12.50')
     await page.keyboard.press('Enter')
     await expect(dialog(page)).toContainText('Use whole dollars, without cents.')
-    await page.waitForTimeout(300)
-    expect(await faintText(page)).toEqual([])
+    await checkReadable(page)
   })
 
-  test('each stage and status has its color from the spec on every screen', async ({ page }) => {
-    const [ink, white] = ['rgb(7, 59, 76)', 'rgb(255, 255, 255)']
-    // The exact color, then the label's background and text
-    const colors: Record<Stage, [string, string, string]> = {
-      New: ['rgb(6, 214, 160)', 'rgb(6, 214, 160)', ink],
-      Qualified: ['rgb(255, 193, 69)', 'rgb(255, 193, 69)', ink],
-      Proposal: ['rgb(247, 140, 107)', 'rgb(247, 140, 107)', ink],
-      Negotiation: ['rgb(17, 138, 178)', 'rgb(14, 116, 151)', white],
-      Won: [ink, ink, white],
-      Lost: ['rgb(205, 216, 219)', 'rgb(205, 216, 219)', ink],
-    }
-    const label = (place: number, name: string) =>
-      rows(page).locator(`td:nth-child(${place}) span`).getByText(name, { exact: true }).first()
-    const checkLabel = async (place: number, name: string, [, background, text]: [string, string, string]) => {
-      await expect(label(place, name), name).toHaveCSS('background-color', background)
-      await expect(label(place, name), name).toHaveCSS('color', text)
-    }
-    const stages = Object.keys(colors) as Stage[]
-
-    await openTable(page, 'Deals')
-    for (const stage of stages) await checkLabel(4, stage, colors[stage])
-    await openTable(page, 'Contacts')
-    await checkLabel(2, 'Lead', colors.New)
-    await checkLabel(2, 'Qualified', colors.Qualified)
-    await checkLabel(2, 'Customer', colors.Won)
-    await openBoard(page)
-    for (const stage of stages)
-      await expect(column(page, stage).locator('header i'), stage).toHaveCSS('background-color', colors[stage][0])
-    await openRecord(page, 'Deals', 'Annual renewal')
-    for (const stage of stages) {
-      const button = page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: stage })
-      await expect(button.locator('span'), stage).toHaveCSS('background-color', colors[stage][0])
-    }
-  })
+  test('each stage and status has its color from the spec on every screen', ({ page }) => checkColors(page, LIGHT))
 
   test('the three brand fonts are used', async ({ page }) => {
     await page.goto('/')
@@ -99,4 +128,97 @@ test.describe('with no records', () => {
   for (const path of LISTS) {
     test(path, ({ page }) => check(page, path, `empty-${nameOf(path)}`))
   }
+})
+
+test.describe('in dark mode', () => {
+  test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('accountable-theme', 'dark')))
+
+  test.describe('with the sample records', () => {
+    for (const path of PAGES) {
+      test(path, async ({ page }) => {
+        await check(page, path, `${nameOf(path)}-dark`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      })
+    }
+
+    test('each stage and status has its color from the spec on every screen', ({ page }) => checkColors(page, DARK))
+
+    test('a form with a mistake, a calendar and a pick list are easy to read', async ({ page }) => {
+      await page.goto('/deals')
+      await page.getByRole('button', { name: 'Add deal' }).click()
+      await dialog(page).getByRole('textbox', { name: 'Value' }).fill('12.50')
+      await page.keyboard.press('Enter')
+      await expect(dialog(page)).toContainText('Use whole dollars, without cents.')
+      await checkReadable(page)
+
+      await dialog(page).getByRole('group', { name: 'Close date' }).getByRole('spinbutton').first().click()
+      await checkReadable(page)
+      await dialog(page).getByRole('button', { name: 'Choose close date' }).click()
+      await expect(page.locator('[data-calendar]')).toBeVisible()
+      await checkReadable(page)
+      await page.keyboard.press('Escape')
+
+      await dialog(page).getByRole('combobox', { name: 'Organization' }).click()
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('option').first()).toBeVisible()
+      await checkReadable(page)
+    })
+
+    test('a delete question is easy to read', async ({ page }) => {
+      await page.goto('/organizations')
+      await page
+        .getByRole('button', { name: /^Delete / })
+        .first()
+        .click()
+      await expect(question(page)).toContainText('will')
+      await checkReadable(page)
+    })
+
+    test('a message with Undo and a chart tooltip are easy to read', async ({ page }) => {
+      await page.goto('/')
+      await page
+        .getByRole('checkbox', { name: /^Mark done/ })
+        .first()
+        .click()
+      await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+      await checkReadable(page)
+      await page.locator('.recharts-wrapper').first().hover()
+      await expect(page.locator('.recharts-tooltip-wrapper').first()).toBeVisible()
+      await checkReadable(page)
+    })
+
+    test('a chosen filter, activity type and quick date are easy to read', async ({ page }) => {
+      await page.goto('/contacts')
+      await page.getByRole('radio', { name: /^Lead/ }).check({ force: true })
+      await checkReadable(page)
+      await page.goto('/contacts/1')
+      await page.getByText('Note', { exact: true }).first().click()
+      await page.getByRole('button', { name: 'Tomorrow' }).click()
+      await checkReadable(page)
+    })
+
+    test.describe('when saving fails', () => {
+      test.use({ expectedErrors: /500/ })
+
+      test('the message is easy to read', async ({ page }) => {
+        await page.route('**/api/activities/*', (route) =>
+          route.fulfill({ status: 500, json: { message: 'Not saved.', fields: {} } }),
+        )
+        await page.goto('/')
+        await page
+          .getByRole('checkbox', { name: /^Mark done/ })
+          .first()
+          .click()
+        await expect(page.getByRole('alert')).toBeVisible()
+        await checkReadable(page)
+      })
+    })
+  })
+
+  test.describe('with no records', () => {
+    test.use({ records: 'empty' })
+    for (const path of LISTS) {
+      test(path, ({ page }) => check(page, path, `empty-${nameOf(path)}-dark`))
+    }
+  })
 })

@@ -118,7 +118,7 @@ function Fields() {
           return (
             <label
               key={type}
-              className="flex cursor-pointer items-center gap-2 rounded-control px-3.5 py-2 font-medium text-quiet hover:bg-well has-checked:bg-ink has-checked:text-panel has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+              className="flex cursor-pointer items-center gap-2 rounded-control px-3.5 py-2 font-medium text-quiet hover:bg-well has-checked:bg-ink has-checked:text-on-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
             >
               <input type="radio" value={type} {...register('type')} className="sr-only" />
               <Icon size={15} aria-hidden />
@@ -140,7 +140,7 @@ function Fields() {
                 type="button"
                 aria-pressed={followUp === date}
                 onClick={() => setValue('follow_up_on', date, { shouldDirty: true, shouldValidate: true })}
-                className="rounded-control bg-well px-3.5 py-2 font-medium whitespace-nowrap hover:bg-mist aria-pressed:bg-ink aria-pressed:text-panel"
+                className="rounded-control bg-well px-3.5 py-2 font-medium whitespace-nowrap hover:bg-mist aria-pressed:bg-ink aria-pressed:text-on-ink"
               >
                 {name}
               </button>

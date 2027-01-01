@@ -19,7 +19,7 @@ export function NotFound({
       <div className="mt-24 text-center">
         <h1 className="text-title tracking-tight">{title}</h1>
         <p className="mt-2 mb-5 text-quiet">{message}</p>
-        <Link to={to} className="font-semibold text-cerulean-deep hover:underline">
+        <Link to={to} className="font-semibold text-link hover:underline">
           {back}
         </Link>
       </div>

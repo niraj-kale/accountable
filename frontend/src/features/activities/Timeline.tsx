@@ -32,7 +32,7 @@ export function Timeline({ kind, id }: Props) {
           <p className="py-2 text-quiet">Nothing yet. Calls, notes, emails and changes of stage will appear here.</p>
         )}
         {!entries.data && entries.isError && (
-          <p role="alert" className="py-2 font-medium text-raspberry-deep">
+          <p role="alert" className="py-2 font-medium text-alert">
             {messageOf(entries.error)}
           </p>
         )}
@@ -100,7 +100,7 @@ function Activity({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => voi
           <IconButton label={`Edit ${type.toLowerCase()}`} onClick={onEdit}>
             <Pencil size={15} aria-hidden />
           </IconButton>
-          <IconButton label={`Delete ${type.toLowerCase()}`} onClick={onDelete} className="hover:text-raspberry-deep">
+          <IconButton label={`Delete ${type.toLowerCase()}`} onClick={onDelete} className="hover:text-alert">
             <Trash2 size={15} aria-hidden />
           </IconButton>
         </span>

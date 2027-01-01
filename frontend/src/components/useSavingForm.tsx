@@ -115,7 +115,7 @@ export function useFocusFirst(form: RefObject<HTMLFormElement | null>): void {
 
 export function SaveProblem({ text }: { text: string | null }) {
   return text ? (
-    <p role="alert" className="mt-4 rounded-control bg-raspberry-deep px-3.5 py-2.5 font-medium text-panel">
+    <p role="alert" className="mt-4 rounded-control bg-raspberry-deep px-3.5 py-2.5 font-medium text-white">
       {text}
     </p>
   ) : null

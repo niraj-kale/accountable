@@ -67,3 +67,29 @@ it('says when there is nothing at an address, and leads to the dashboard', async
   await user.click(screen.getByRole('link', { name: 'Go to the dashboard' }))
   expect(router.state.location.pathname).toBe('/')
 })
+
+const toggle = (name: 'Dark mode' | 'Light mode') => screen.getByRole('button', { name })
+
+it('has a button for the other mode, on every page', async () => {
+  fakeBackend({ 'GET /contacts': [], 'GET /organizations': [] })
+  const { user } = showApp('/contacts')
+  await user.click(toggle('Dark mode'))
+  expect(toggle('Light mode')).toBeInTheDocument()
+  await user.click(section('Organizations'))
+  await user.click(toggle('Light mode'))
+  expect(toggle('Dark mode')).toBeInTheDocument()
+})
+
+it('has the button on a page that can’t load', async () => {
+  fakeBackend({ 'GET /meta': failure(500, 'Something went wrong in Accountable.') })
+  showApp('/contacts')
+  await screen.findByRole('alert')
+  expect(toggle('Dark mode')).toBeInTheDocument()
+})
+
+it('starts in dark mode when that was chosen before', () => {
+  localStorage.setItem('accountable-theme', 'dark')
+  fakeBackend({ 'GET /contacts': [] })
+  showApp('/contacts')
+  expect(toggle('Light mode')).toBeInTheDocument()
+})

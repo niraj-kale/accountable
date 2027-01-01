@@ -121,13 +121,13 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
       </div>
       {value.isNew && <p className="mt-1 text-small text-quiet">{value.text} will be added when you save.</p>}
       <Problem id={id} text={problem} />
-      <Popover className="z-30 w-(--trigger-width) animate-appear overflow-auto rounded-control bg-panel p-1.5 shadow-dialog">
+      <Popover className="z-30 w-(--trigger-width) animate-appear overflow-auto rounded-control bg-float p-1.5 shadow-dialog">
         <ListBox<(typeof options)[number]> className="max-h-64 overflow-auto outline-none">
           {(option) => (
             <ListBoxItem
               id={option.key}
               textValue={option.name}
-              className="flex cursor-pointer items-baseline gap-2 rounded-lg px-2.5 py-1.5 outline-none data-focused:bg-well"
+              className="flex cursor-pointer items-baseline gap-2 rounded-lg px-2.5 py-1.5 outline-none data-focused:bg-float-hover"
             >
               {option.key === ADD && <Plus size={14} aria-hidden className="shrink-0 self-center" />}
               <span className="truncate">{option.name}</span>

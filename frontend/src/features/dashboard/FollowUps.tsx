@@ -30,9 +30,7 @@ export function FollowUps({ followUps, onDone }: Props) {
         if (mine.length === 0) return null
         return (
           <section key={group}>
-            <h3
-              className={`mt-4 mb-1 flex justify-between text-base ${group === 'Overdue' ? 'text-raspberry-deep' : ''}`}
-            >
+            <h3 className={`mt-4 mb-1 flex justify-between text-base ${group === 'Overdue' ? 'text-alert' : ''}`}>
               {group}{' '}
               <span className="figures font-medium">
                 {followUps.filter((followUp) => followUp.group === group).length}
@@ -50,7 +48,7 @@ export function FollowUps({ followUps, onDone }: Props) {
         <button
           type="button"
           onClick={() => setAll(!all)}
-          className="mt-3 rounded-md font-semibold text-cerulean-deep hover:underline"
+          className="mt-3 rounded-md font-semibold text-link hover:underline"
         >
           {all ? 'Show fewer' : `Show all ${plural(followUps.length, 'follow-up')}`}
         </button>

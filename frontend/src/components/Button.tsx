@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react'
 
 const LOOKS = {
-  main: 'bg-green font-semibold hover:bg-green-strong',
+  main: 'bg-green font-semibold text-midnight hover:bg-green-strong',
   quiet: 'bg-well font-medium hover:bg-mist',
-  danger: 'bg-raspberry-deep font-semibold text-panel hover:bg-raspberry-strong',
+  danger: 'bg-raspberry-deep font-semibold text-white hover:bg-raspberry-strong',
 }
 
 interface Props extends ComponentProps<'button'> {

@@ -26,7 +26,7 @@ export function OrganizationPage() {
                     href={organization.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-cerulean-deep hover:underline"
+                    className="font-medium text-link hover:underline"
                   >
                     {siteName(organization.website)}
                   </a>

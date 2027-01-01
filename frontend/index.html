@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <title>Accountable</title>
+    <script>
+      // A saved dark choice applies before anything is drawn. The same as lib/theme.ts.
+      try {
+        if (localStorage.getItem('accountable-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.documentElement.style.colorScheme = 'dark'
+        }
+      } catch {
+        // Without storage, the app is light.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

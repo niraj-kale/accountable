@@ -63,10 +63,13 @@ function Message({ id, text, problem = false, onUndo }: MessageProps) {
     return () => document.removeEventListener('keydown', onKeyDown)
   })
 
+  // The usual outline is ink, which wouldn't show against the message.
+  const outline = problem ? 'focus-visible:outline-white' : 'focus-visible:outline-on-ink'
+
   return (
     <div
       role={problem ? 'alert' : undefined}
-      className={`flex max-w-xl items-center gap-3.5 rounded-panel py-2.5 pr-2.5 pl-4.5 text-panel shadow-lifted ${problem ? 'bg-raspberry-deep' : 'bg-ink'}`}
+      className={`flex max-w-xl items-center gap-3.5 rounded-panel py-2.5 pr-2.5 pl-4.5 shadow-lifted ${problem ? 'bg-raspberry-deep text-white' : 'bg-ink text-on-ink'}`}
     >
       <span className="line-clamp-3 min-w-0 wrap-anywhere">{text}</span>
       {onUndo && (
@@ -75,7 +78,7 @@ function Message({ id, text, problem = false, onUndo }: MessageProps) {
           onClick={undo}
           title="Undo (Ctrl+Z or Cmd+Z)"
           aria-keyshortcuts="Control+Z Meta+Z"
-          className="shrink-0 rounded-lg bg-green px-3 py-1.5 font-semibold text-ink hover:bg-green-strong focus-visible:outline-panel"
+          className={`shrink-0 rounded-lg bg-green px-3 py-1.5 font-semibold text-midnight hover:bg-green-strong ${outline}`}
         >
           Undo
         </button>
@@ -84,7 +87,7 @@ function Message({ id, text, problem = false, onUndo }: MessageProps) {
         type="button"
         aria-label="Close message"
         onClick={() => toast.dismiss(id)}
-        className="grid size-8 shrink-0 place-items-center rounded-lg opacity-80 hover:opacity-100 focus-visible:outline-panel"
+        className={`grid size-8 shrink-0 place-items-center rounded-lg opacity-80 hover:opacity-100 ${outline}`}
       >
         <X size={16} aria-hidden />
       </button>

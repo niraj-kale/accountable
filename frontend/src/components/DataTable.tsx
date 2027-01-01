@@ -231,11 +231,7 @@ export function DataTable<Row extends { id: number; name: string }>(props: Props
                     <IconButton label={`Edit ${row.name}`} onClick={() => onEdit(row)}>
                       <Pencil size={15} aria-hidden />
                     </IconButton>
-                    <IconButton
-                      label={`Delete ${row.name}`}
-                      onClick={() => onDelete(row)}
-                      className="hover:text-raspberry-deep"
-                    >
+                    <IconButton label={`Delete ${row.name}`} onClick={() => onDelete(row)} className="hover:text-alert">
                       <Trash2 size={15} aria-hidden />
                     </IconButton>
                   </span>
@@ -341,7 +337,7 @@ function FilterChoices<Row>({ rows, filter, chosen, choose }: FilterChoicesProps
       {[ALL, ...filter.options].map((name) => (
         <label
           key={name}
-          className="flex cursor-pointer items-center gap-1.5 rounded-control px-3 py-2 font-medium text-quiet hover:bg-well has-checked:bg-ink has-checked:text-panel has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+          className="flex cursor-pointer items-center gap-1.5 rounded-control px-3 py-2 font-medium text-quiet hover:bg-well has-checked:bg-ink has-checked:text-on-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
         >
           <input
             type="radio"

@@ -23,7 +23,7 @@ export function Details({ items }: { items: [name: string, value: ReactNode][] }
 
 export function TextLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="font-medium text-cerulean-deep hover:underline">
+    <Link to={to} className="font-medium text-link hover:underline">
       {children}
     </Link>
   )
@@ -48,7 +48,7 @@ export function Linked({ title, adds, onAdd, empty, children }: LinkedProps) {
         <button
           type="button"
           onClick={onAdd}
-          className="-mr-2 flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-cerulean-deep hover:bg-well"
+          className="-mr-2 flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-link hover:bg-well"
         >
           <Plus size={15} aria-hidden />
           Add {adds}

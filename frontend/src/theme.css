@@ -12,6 +12,13 @@
   --color-ink: #073b4c;
   --color-quiet: #4a6b78;
   --color-field: #708a95;
+  --color-midnight: #073b4c;
+  --color-white: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-link: #0e7497;
+  --color-alert: #c2224c;
+  --color-float: #ffffff;
+  --color-float-hover: #e3eaec;
 
   --color-green: #06d6a0;
   --color-green-strong: #05c493;
@@ -71,6 +78,27 @@
 }
 
 @layer base {
+  /* Dark mode. Any color not listed here is the same in both. */
+  :root[data-theme='dark'] {
+    --color-page: #04232e;
+    --color-panel: #000000;
+    --color-well: #0d3644;
+    --color-ink: #cdd8db;
+    --color-quiet: #94aeb7;
+    --color-mist: #3e5c68;
+
+    --color-green-pale: #024b38;
+    --color-marigold-pale: #594418;
+    --color-coral-pale: #563125;
+    --color-cerulean-pale: #06303e;
+
+    --color-on-ink: #073b4c;
+    --color-link: #4fc3e8;
+    --color-alert: #ff7a96;
+    --color-float: #0d3644;
+    --color-float-hover: #133f4e;
+  }
+
   html {
     /* Leaves room for the scrollbar, so pages don't shift sideways when one appears. */
     scrollbar-gutter: stable;

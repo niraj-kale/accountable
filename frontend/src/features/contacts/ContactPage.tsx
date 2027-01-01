@@ -42,7 +42,7 @@ export function ContactPage() {
 /** Opens the computer's own email or phone app. */
 function Outside({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} className="font-medium text-cerulean-deep hover:underline">
+    <a href={href} className="font-medium text-link hover:underline">
       {children}
     </a>
   )

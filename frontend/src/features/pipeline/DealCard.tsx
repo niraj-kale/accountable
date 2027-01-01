@@ -66,7 +66,7 @@ export const DealCard = memo(function DealCard({ deal, provided, lifted = false,
         <b title={value} className="truncate font-semibold">
           {value}
         </b>
-        <span className={`self-end text-mini ${deal.late ? 'font-semibold text-raspberry-deep' : ''}`}>
+        <span className={`self-end text-mini ${deal.late ? 'font-semibold text-alert' : ''}`}>
           {deal.close_date ? formatDate(deal.close_date) : 'No date'}
         </span>
       </span>

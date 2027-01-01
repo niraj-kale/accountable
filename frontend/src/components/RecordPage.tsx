@@ -64,7 +64,7 @@ function Loaded<T extends { id: number; name: string }>({
           <Pencil size={15} aria-hidden />
           Edit
         </Button>
-        <Button onClick={() => setOpen('delete')} className="hover:bg-raspberry-deep hover:text-panel">
+        <Button onClick={() => setOpen('delete')} className="hover:bg-raspberry-deep hover:text-white">
           <Trash2 size={15} aria-hidden />
           Delete
         </Button>

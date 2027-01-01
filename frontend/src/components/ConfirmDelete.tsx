@@ -47,7 +47,7 @@ export function ConfirmDelete({ kind, record, onClose, onDeleted }: Props) {
     >
       {preview.data && <p>{whatHappens(kind, preview.data)}</p>}
       {(problem ?? preview.error) && (
-        <p role="alert" className="mt-3 font-medium text-raspberry-deep">
+        <p role="alert" className="mt-3 font-medium text-alert">
           {problem ?? messageOf(preview.error)}
         </p>
       )}

@@ -8,10 +8,9 @@ What works:
 - **Organizations, contacts and deals:** add, search, sort, open, edit and delete, each with its own page showing what it's linked to
 - **Pipeline:** drag deals between and within columns, with undo after a deal is won or lost
 - **Activities:** log calls, notes, emails and follow-ups on contacts and deals, each with a timeline
+- **Dark mode:** a toggle at the bottom of the left column, remembered by the browser. Screenshots of both modes are in `docs/changes/dark-mode/`
 
 It runs on one computer, for one person, and works without the internet after setup. It's been tested on a Mac with Chrome, but not on Windows or Linux.
-
-Dark mode (GEN-12) is specified in `docs/spec.md` but not built yet. Its intent is in `docs/changes/dark-mode/`.
 
 ## Review findings
 

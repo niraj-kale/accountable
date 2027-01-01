@@ -18,7 +18,7 @@ export function monthTip(main: (month: Month) => string, more: (month: Month) =>
     const month = payload[0]?.payload as Month | undefined
     if (!active || !month) return null
     return (
-      <div className="grid rounded-control bg-ink px-3 py-2 text-small text-panel shadow-lifted">
+      <div className="grid rounded-control bg-ink px-3 py-2 text-small text-on-ink shadow-lifted">
         <span className="opacity-80">{formatMonthAndYear(month.month)}</span>
         <strong className="figures text-strong">{main(month)}</strong>
         <span className="opacity-80">{more(month)}</span>

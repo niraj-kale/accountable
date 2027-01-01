@@ -5,6 +5,8 @@ import { useMetaQuery } from '../api/hooks'
 import type { Meta } from '../api/types'
 import { LoadError } from './LoadError'
 import { Messages } from './messages'
+import { NAV_ITEM } from './navItem'
+import { ThemeToggle } from './ThemeToggle'
 
 const SECTIONS = [
   { to: '/', name: 'Dashboard', Icon: LayoutDashboard },
@@ -31,7 +33,7 @@ export function Shell() {
     <div className="grid min-h-screen grid-cols-[92px_minmax(0,1fr)]">
       <a
         href="#content"
-        className="fixed top-2 left-2 z-30 -translate-y-20 rounded-control bg-ink px-4 py-2 text-panel focus:translate-y-0"
+        className="fixed top-2 left-2 z-30 -translate-y-20 rounded-control bg-ink px-4 py-2 text-on-ink focus:translate-y-0"
       >
         Skip to the page
       </a>
@@ -39,7 +41,7 @@ export function Shell() {
         <div
           role="img"
           aria-label="Accountable"
-          className="mb-6 grid size-10 place-items-center rounded-panel bg-ink text-green"
+          className="mb-6 grid size-10 place-items-center rounded-panel bg-midnight text-green"
         >
           <Check size={22} aria-hidden />
         </div>
@@ -48,13 +50,14 @@ export function Shell() {
             <NavLink
               key={to}
               to={to}
-              className="grid w-21 justify-items-center gap-1.5 rounded-panel pt-2.5 pb-2 text-mini font-medium text-quiet transition-colors hover:bg-well aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+              className={`${NAV_ITEM} aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-ink`}
             >
               <Icon size={20} aria-hidden />
               {name}
             </NavLink>
           ))}
         </nav>
+        <ThemeToggle className="mt-auto" />
       </div>
       {meta.data ? (
         <MetaContext value={meta.data}>

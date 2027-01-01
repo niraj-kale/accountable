@@ -56,7 +56,7 @@ export function Frame({ id, label, required, problem, className = '', children }
 
 export function Problem({ id, text }: { id: string; text?: string }) {
   return text ? (
-    <p id={`${id}-problem`} className="mt-1 text-small font-medium text-raspberry-deep">
+    <p id={`${id}-problem`} className="mt-1 text-small font-medium text-alert">
       {text}
     </p>
   ) : null
@@ -314,7 +314,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
             {(segment) => (
               <DateSegment
                 segment={segment}
-                className="rounded-sm px-0.5 outline-none focus:bg-ink focus:text-panel data-placeholder:text-quiet data-placeholder:focus:text-panel"
+                className="rounded-sm px-0.5 outline-none focus:bg-ink focus:text-on-ink data-placeholder:text-quiet data-placeholder:focus:text-on-ink"
               />
             )}
           </DateInput>
@@ -335,20 +335,20 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
           </AriaButton>
         </Group>
         <Problem id={id} text={problem} />
-        <Popover data-calendar className="z-30 animate-appear rounded-panel bg-panel p-4 shadow-dialog">
+        <Popover data-calendar className="z-30 animate-appear rounded-panel bg-float p-4 shadow-dialog">
           <Dialog className="outline-none">
             <Calendar>
               <header className="mb-2 flex items-center justify-between">
                 <AriaButton
                   slot="previous"
-                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well"
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-float-hover"
                 >
                   <ChevronLeft size={16} aria-hidden />
                 </AriaButton>
                 <Heading className="font-semibold" />
                 <AriaButton
                   slot="next"
-                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-well"
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-float-hover"
                 >
                   <ChevronRight size={16} aria-hidden />
                 </AriaButton>
@@ -357,7 +357,7 @@ export function DateField({ name, label, className, hideLabel }: DateProps) {
                 {(date) => (
                   <CalendarCell
                     date={date}
-                    className={`grid size-8.5 cursor-pointer place-items-center rounded-lg outline-offset-1 hover:bg-well focus-visible:outline-2 data-outside-month:hidden data-selected:bg-ink data-selected:text-panel ${date.toString() === today ? 'font-bold underline underline-offset-4' : ''}`}
+                    className={`grid size-8.5 cursor-pointer place-items-center rounded-lg outline-offset-1 hover:bg-float-hover focus-visible:outline-2 data-outside-month:hidden data-selected:bg-ink data-selected:text-on-ink ${date.toString() === today ? 'font-bold underline underline-offset-4' : ''}`}
                   />
                 )}
               </CalendarGrid>
