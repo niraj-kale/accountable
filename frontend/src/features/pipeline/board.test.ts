@@ -24,6 +24,8 @@ function deal(name: string, stage: StageName, position: number, more: Partial<De
     value: 1000,
     close_date: null,
     late: false,
+    added_by: null,
+    changed_by: null,
     organization_id: null,
     organization_name: null,
     main_contact_id: null,

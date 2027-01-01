@@ -41,6 +41,8 @@ beforeEach(() => {
     value: 100,
     close_date: null,
     late: false,
+    added_by: null,
+    changed_by: null,
     organization_id: null,
     organization_name: null,
     main_contact_id: null,

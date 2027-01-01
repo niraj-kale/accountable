@@ -175,3 +175,20 @@ it('adds a contact from an organization page already linked to it', async () => 
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it.each([
+  ['Sam Reed', 'Jo Park', 'Added by Sam Reed. Last changed by Jo Park.'],
+  ['Sam Reed', null, 'Added by Sam Reed.'],
+  [null, 'Jo Park', 'Last changed by Jo Park.'],
+])('says who added a record and who last changed it: %s, %s', async (added_by, changed_by, line) => {
+  fakeBackend({ 'GET /organizations/1': { ...organizationPage, added_by, changed_by } })
+  showApp('/organizations/1')
+  expect(await screen.findByText(line)).toBeInTheDocument()
+})
+
+it('names nobody on a sample record', async () => {
+  fakeBackend({ 'GET /organizations/1': organizationPage })
+  showApp('/organizations/1')
+  await screen.findByRole('heading', { level: 1, name: 'Harbor Foods' })
+  expect(screen.queryByText(/Added by|Last changed by/)).not.toBeInTheDocument()
+})

@@ -36,6 +36,7 @@ def test_log_on_a_contact(client, db, contact_id):
         "to_stage": None,
         "deal_id": None,
         "deal_name": None,
+        "added_by": "Sam Reed",
     }
     saved = row(db, activities, entry["id"])
     assert (saved["contact_id"], saved["deal_id"], saved["happened_on"]) == (contact_id, None, DAY)

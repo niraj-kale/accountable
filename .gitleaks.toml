@@ -4,3 +4,7 @@ useDefault = true
 [[allowlists]]
 description = "The git-ignored .env is where real secrets belong"
 paths = ['''^\.env$''']
+
+[[allowlists]]
+description = "Git-ignored build and test output, which holds the publishable key or stand-in tokens"
+paths = ['''^frontend/dist/''', '''^test-results/''', '''^playwright-report/''', '''^\.playwright-mcp/''']

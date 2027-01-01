@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { connect } from 'node:net'
 import { networkInterfaces } from 'node:os'
-import { App, expect, Program, test, waitFor } from './app.ts'
+import { answers, App, expect, Program, test, waitFor } from './app.ts'
 
 const SECTIONS = [
   ['Organizations', '/organizations'],
@@ -46,18 +46,21 @@ test('an address that does not exist says so', async ({ page }) => {
   await expect(page).toHaveTitle('Dashboard | Accountable')
 })
 
-test('npm run dev starts with sample data, and a second copy says the port is taken', async ({ page }) => {
+test('npm run dev starts with sample data, and a second copy says the port is taken', async ({ browser }) => {
   test.setTimeout(45_000)
   const own = new App()
-  await own.choosePorts()
+  await own.prepare()
   const first = new Program('npm', ['run', 'dev'], { env: own.env })
   let second: Program | undefined
   try {
     expect(existsSync(own.database)).toBe(false)
-    await waitFor(async () => (await fetch(`${own.url}/api/meta`).catch(() => null))?.ok ?? false, 'npm run dev', 15)
+    await waitFor(() => answers(`${own.url}/api/meta`), 'npm run dev', 15)
+    const context = await browser.newContext({ storageState: own.signedInState() })
+    const page = await context.newPage()
     await page.goto(own.url)
     await expect(page).toHaveTitle('Dashboard | Accountable')
-    const meta = await (await fetch(`${own.url}/api/meta`)).json()
+    await context.close()
+    const meta = await (await own.fetch('/api/meta')).json()
     expect(meta.today).toBe('2026-10-15')
     expect(existsSync(own.database)).toBe(true)
 

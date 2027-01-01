@@ -30,6 +30,7 @@ def change_stage(
     deal_id: int,
     to_stage: StageName,
     today: date,
+    by: str,
     before_id: int | None = None,
     at_top: bool = False,
     probability: int | None = None,
@@ -39,7 +40,7 @@ def change_stage(
     deal = _deal(conn, deal_id)
     position = place_at_top(conn, to_stage) if at_top else _place(conn, deal_id, to_stage, before_id)
     if to_stage == deal.stage:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position, updated_by=by))
         return Move()
 
     closing = to_stage not in OPEN_STAGES
@@ -53,9 +54,10 @@ def change_stage(
             position=position,
             probability=USUAL_PROBABILITY[to_stage] if closing or probability is None else probability,
             close_date=close_date or (today if closing else deal.close_date),
+            updated_by=by,
         )
     )
-    customer = make_customer(conn, deal.main_contact_id) if to_stage == "Won" else None
+    customer = make_customer(conn, deal.main_contact_id, by) if to_stage == "Won" else None
     stage_change_id = add_row(
         conn,
         stage_changes,
@@ -70,12 +72,13 @@ def change_stage(
             "set_position": position,
             "contact_id": customer.id if customer else None,
             "prev_contact_status": customer.previous_status if customer else None,
+            "created_by": by,
         },
     )
     return Move(stage_change_id, customer.name if customer and customer.is_new else None)
 
 
-def undo_move(conn: Connection, deal_id: int, stage_change_id: int) -> None:
+def undo_move(conn: Connection, deal_id: int, stage_change_id: int, by: str) -> None:
     """Reverses the deal's latest change of stage, if it was into Won or Lost and nothing it set has changed."""
     deal = _deal(conn, deal_id)
     move = conn.execute(
@@ -92,7 +95,7 @@ def undo_move(conn: Connection, deal_id: int, stage_change_id: int) -> None:
         status = conn.scalar(select(contacts.c.status).where(contacts.c.id == move.contact_id))
         if status != "Customer":
             raise refusal
-        _put_status_back(conn, move)
+        _put_status_back(conn, move, by)
     conn.execute(
         update(deals)
         .where(deals.c.id == deal_id)
@@ -101,6 +104,7 @@ def undo_move(conn: Connection, deal_id: int, stage_change_id: int) -> None:
             position=move.prev_position,
             close_date=move.prev_close_date,
             probability=move.prev_probability,
+            updated_by=by,
         )
     )
     conn.execute(delete(stage_changes).where(stage_changes.c.id == move.id))
@@ -122,13 +126,15 @@ class Customer:
         return self.previous_status != "Customer"
 
 
-def make_customer(conn: Connection, contact_id: int | None) -> Customer | None:
+def make_customer(conn: Connection, contact_id: int | None, by: str) -> Customer | None:
     """What winning a deal does to its main contact."""
     if contact_id is None:
         return None
     contact = conn.execute(select(contacts).where(contacts.c.id == contact_id)).one()
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="Customer"))
-    return Customer(contact.id, contact.name, contact.status)
+    customer = Customer(contact.id, contact.name, contact.status)
+    if customer.is_new:
+        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="Customer", updated_by=by))
+    return customer
 
 
 def _deal(conn: Connection, deal_id: int):
@@ -190,7 +196,7 @@ def _renumber(conn: Connection, stage: str) -> None:
         )
 
 
-def _put_status_back(conn: Connection, move) -> None:
+def _put_status_back(conn: Connection, move, by: str) -> None:
     """Reverses what a win did to its main contact, unless they've won another deal since."""
     was_moved_to_won = exists().where(stage_changes.c.deal_id == deals.c.id, stage_changes.c.to_stage == "Won")
     added_as_won = exists().where(
@@ -213,7 +219,10 @@ def _put_status_back(conn: Connection, move) -> None:
         .limit(1)
     ).one_or_none()
     if next_win is None:
-        conn.execute(update(contacts).where(contacts.c.id == move.contact_id).values(status=move.prev_contact_status))
+        # A customer before the win is a customer still, so there's nothing to change.
+        if move.prev_contact_status != "Customer":
+            before = {"status": move.prev_contact_status, "updated_by": by}
+            conn.execute(update(contacts).where(contacts.c.id == move.contact_id).values(before))
     elif next_win.prev_contact_status == "Customer":
         # They're a customer because of that win now. If it's undone too, this is what they go back to.
         conn.execute(

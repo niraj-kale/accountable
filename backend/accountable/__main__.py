@@ -3,7 +3,7 @@
 import argparse
 import socket
 import sys
-from contextlib import suppress
+from contextlib import closing, suppress
 from threading import Thread
 from types import FrameType
 
@@ -34,23 +34,25 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("clear", help="remove everything")
     options = parser.parse_args(arguments)
 
-    db = Database(settings.load().db_path)
     try:
-        if options.command == "serve":
-            return _serve(db, options.reload)
-        return _replace(db, options.command)
+        db = Database(settings.load().database)
+        with closing(db):
+            if options.command == "serve":
+                return _serve(db, options.reload)
+            return _replace(db, options.command)
     except store.StoreError as error:
         print(error, file=sys.stderr)
         return 1
-    finally:
-        db.close()
 
 
 def _replace(db: Database, command: str) -> int:
+    if db.path is None and not _confirmed(db, command):
+        print("That wasn't confirmed, so nothing was changed.", file=sys.stderr)
+        return 1
     copy = (store.seed if command == "seed" else store.clear)(db, rules.today())
     if copy:
         print(f"Saved a copy of your records at {copy}")
-    else:
+    elif db.path:
         print("There was no database yet, so there was nothing to copy.")
     if command == "seed":
         counts = store.record_counts(db)
@@ -63,8 +65,34 @@ def _replace(db: Database, command: str) -> int:
     return 0
 
 
+def _confirmed(db: Database, command: str) -> bool:
+    """Asks for a word typed at a terminal, because the records are the whole team's."""
+    word, does = ("replace", "replaced") if command == "seed" else ("delete", "deleted")
+    print(f"This is {db.name}. The whole team's records will be {does}, and they can't be restored.")
+    if not sys.stdin.isatty():
+        print(f"Run this in a terminal, where you can type {word}.")
+        return False
+    try:
+        return input(f"Type {word} to go ahead: ").strip() == word
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
+def _missing_setting(config: settings.Settings) -> str | None:
+    if not config.supabase_url:
+        return "SUPABASE_URL"
+    return None if config.publishable_key else "SUPABASE_PUBLISHABLE_KEY"
+
+
 def _serve(db: Database, reload: bool) -> int:
-    port = settings.load().api_port
+    loaded = settings.load()
+    if missing := _missing_setting(loaded):
+        print(
+            f"{missing} isn't set, so Accountable can't start. Add it to your settings and try again.",
+            file=sys.stderr,
+        )
+        return 1
+    port = loaded.api_port
     if _is_taken(port):
         print(
             f"Port {port} is already in use, so Accountable can't start. "
@@ -77,7 +105,7 @@ def _serve(db: Database, reload: bool) -> int:
     config = uvicorn.Config(
         "accountable.main:create_app",
         factory=True,
-        host="127.0.0.1",
+        host="0.0.0.0" if loaded.on_render else "127.0.0.1",
         port=port,
         reload=reload,
         reload_dirs=["accountable"] if reload else None,

@@ -10,7 +10,27 @@ What works:
 - **Activities:** log calls, notes, emails and follow-ups on contacts and deals, each with a timeline
 - **Dark mode:** a toggle at the bottom of the left column, remembered by the browser. Screenshots of both modes are in `docs/changes/dark-mode/`
 
-It runs on one computer, for one person, and works without the internet after setup. It's been tested on a Mac with Chrome, but not on Windows or Linux.
+## Multi-user (in progress, `multi-user` branch)
+
+Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 (search in a top bar) and phase 3 (user menu and three-way theme) are not started, so there is no top bar and no "Sign out" button yet.
+
+Nothing has run against Supabase or Render, and no one has checked the look of the sign-in screen. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
+
+It's been tested on a Mac with Chrome, but not on Windows or Linux.
+
+### Setting up Supabase
+
+1. In the dashboard, turn sign-up off, and add each person with their name (`display_name` in user metadata). If the dashboard can't set it, run this in the SQL editor: `update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"display_name":"Sam Reed"}' where email = 'sam@example.com';`
+2. Check that the project signs tokens with an asymmetric key (ES256). The backend does not accept the old shared secret.
+3. Write `.env` with `DATABASE_URL` (the **session pooler** string, special characters in the password percent-encoded), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+
+### Checks by hand, before phase 2
+
+- `npm run dev` on an empty project loads the sample data once.
+- Sign in. Add, edit, move, undo, mark done and delete one of each. Reload and restart.
+- With the publishable key, Supabase's Data API reads and changes nothing, and sign-up is refused.
+- `npm run seed` with a wrong word changes nothing.
+- `npm run build`, then `npm start`, signed in.
 
 ## Ideas for later
 
@@ -158,14 +178,16 @@ Install Node.js 24 or later, uv and gitleaks first, then run these in the projec
 - `npm test` runs all the tests, and fails if any of them fail. It needs Google Chrome and never touches your data
 - `npm run check` runs every check and test. `npm run check:quick` leaves out the end-to-end tests
 - `npm run format` fixes the formatting
-- `npm run seed` replaces everything with the sample data
-- `npm run clear` removes everything
+- `npm run seed` replaces everything with the sample data. On Supabase it asks you to type `replace`
+- `npm run clear` removes everything. On Supabase it asks you to type `delete`
+- `npm run build` then `npm start` runs the built app
+- `npm run dev:test` runs the app with a stand-in sign-in and its own SQLite database
 
 The first start adds sample data. Refresh the page after `seed` or `clear` if it's open.
 
 ## Your data
 
-Everything is in one file, `data/accountable.db`, which isn't in Git. `seed` and `clear` first save a copy of it in `data/backups/`, named with the date and time, and print where it is.
+With `DATABASE_URL` set, the records are in Supabase, and Accountable saves no copy of them. Otherwise everything is in one file, `data/accountable.db`, which isn't in Git. `seed` and `clear` then first save a copy of it in `data/backups/`, named with the date and time, and print where it is.
 
 To put a copy back:
 

@@ -71,6 +71,7 @@ function Line({ entry, icon, children }: { entry: Entry; icon: ReactNode; childr
             <TextLink to={`/deals/${entry.deal_id}`}>{entry.deal_name}</TextLink>
           </p>
         )}
+        {entry.added_by && <p className="mt-0.5 text-small text-quiet wrap-anywhere">by {entry.added_by}</p>}
       </div>
     </li>
   )

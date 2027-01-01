@@ -3,22 +3,39 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from jwt import PyJWKClient
 
 from accountable import settings, store
 from accountable.db import Database
+
+from .helpers import JWKS, SAM, SUPABASE_URL, bearer
 
 TODAY = date(2026, 10, 15)  # a Thursday
 
 
 @pytest.fixture(autouse=True)
 def own_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Every test gets a database of its own, and a fixed day."""
+    """Every test gets a database and settings of its own, and a fixed day. The settings file isn't read."""
     path = tmp_path / "data" / "accountable.db"
+    monkeypatch.setattr(settings, "ENV_FILE", tmp_path / "settings-file")
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-publishable-key")
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
+    monkeypatch.setenv("ACCOUNTABLE_DIST", str(tmp_path / "dist"))
     monkeypatch.setenv("ACCOUNTABLE_TODAY", TODAY.isoformat())
-    if settings.load().db_path == settings.DEFAULT_DB:
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    loaded = settings.load()
+    if loaded.database_url or loaded.db_path == settings.DEFAULT_DB:
         pytest.exit("The tests must never use the real database.")
     return path
+
+
+@pytest.fixture(autouse=True)
+def own_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tokens are checked against the tests' own key, without a network."""
+    monkeypatch.setattr(PyJWKClient, "fetch_data", lambda _client: JWKS)
 
 
 @pytest.fixture
@@ -34,5 +51,5 @@ def db(own_database: Path):
 def client(db: Database):
     from accountable.main import create_app
 
-    with TestClient(create_app(), base_url="http://127.0.0.1") as test_client:
+    with TestClient(create_app(), base_url="http://127.0.0.1", headers=bearer(SAM)) as test_client:
         yield test_client

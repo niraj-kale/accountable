@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection, case, delete, func, select, update
 
 from . import rules
+from .auth import CurrentPerson
 from .contacts import contact_rows
 from .db import Db, add_row
 from .deals import deal_rows
@@ -17,6 +18,7 @@ from .schemas import (
     RecordId,
 )
 from .tables import contacts, deals, organizations
+from .who import credited, names, remember
 
 router = APIRouter(prefix="/organizations")
 
@@ -44,6 +46,8 @@ def organization_rows(conn: Connection, *conditions) -> list[OrganizationRow]:
             organizations.c.website,
             organizations.c.industry,
             organizations.c.notes,
+            organizations.c.created_by,
+            organizations.c.updated_by,
             func.coalesce(contact_counts.c.contact_count, 0).label("contact_count"),
             func.coalesce(deal_figures.c.deal_count, 0).label("deal_count"),
             func.coalesce(deal_figures.c.open_value, 0).label("open_value"),
@@ -56,7 +60,8 @@ def organization_rows(conn: Connection, *conditions) -> list[OrganizationRow]:
         .where(*conditions)
         .order_by(organizations.c.id)
     )
-    return [OrganizationRow(**row) for row in conn.execute(query).mappings()]
+    known = names(conn)
+    return [OrganizationRow(**credited(row, known)) for row in conn.execute(query).mappings()]
 
 
 def organization_row(conn: Connection, organization_id: int) -> OrganizationRow:
@@ -73,9 +78,10 @@ def list_organizations(db: Db) -> list[OrganizationRow]:
 
 
 @router.post("", status_code=201)
-def add_organization(body: NewOrganization, db: Db) -> OrganizationRow:
+def add_organization(body: NewOrganization, db: Db, person: CurrentPerson) -> OrganizationRow:
     with db.write() as conn:
-        return organization_row(conn, add_row(conn, organizations, body.model_dump()))
+        fields = body.model_dump() | {"created_by": remember(conn, person)}
+        return organization_row(conn, add_row(conn, organizations, fields))
 
 
 @router.get("/{organization_id}")
@@ -89,12 +95,16 @@ def open_organization(organization_id: RecordId, db: Db) -> OrganizationPage:
 
 
 @router.patch("/{organization_id}")
-def edit_organization(organization_id: RecordId, body: OrganizationChanges, db: Db) -> OrganizationRow:
+def edit_organization(
+    organization_id: RecordId, body: OrganizationChanges, db: Db, person: CurrentPerson
+) -> OrganizationRow:
     changes = body.model_dump(exclude_unset=True)
     with db.write() as conn:
         organization_row(conn, organization_id)
+        by = remember(conn, person)
         if changes:
-            conn.execute(update(organizations).where(organizations.c.id == organization_id).values(changes))
+            stamped = changes | {"updated_by": by}
+            conn.execute(update(organizations).where(organizations.c.id == organization_id).values(stamped))
         return organization_row(conn, organization_id)
 
 
@@ -106,7 +116,8 @@ def preview_delete(organization_id: RecordId, db: Db) -> DeletePreview:
 
 
 @router.delete("/{organization_id}", status_code=204)
-def delete_organization(organization_id: RecordId, db: Db) -> None:
+def delete_organization(organization_id: RecordId, db: Db, person: CurrentPerson) -> None:
     with db.write() as conn:
+        remember(conn, person)
         if not conn.execute(delete(organizations).where(organizations.c.id == organization_id)).rowcount:
             raise not_found("organization")

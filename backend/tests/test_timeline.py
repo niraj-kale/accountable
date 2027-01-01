@@ -47,6 +47,7 @@ def test_a_stage_change_entry(client, db):
             "next_step": None,
             "done": False,
             "overdue": False,
+            "added_by": None,
             "from_stage": "Proposal",
             "to_stage": "Negotiation",
             "deal_id": deal_id,

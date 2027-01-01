@@ -4,12 +4,16 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import type { Kind } from '../api/hooks'
+import type { Attributed } from '../api/types'
+import { Attribution } from './Attribution'
 import { Button } from './Button'
 import { ConfirmDelete } from './ConfirmDelete'
 import { RECORD_DELETED } from './LeaveGuard'
 import { LoadError } from './LoadError'
 import { NotFound } from './NotFound'
 import { Page, PageHeading } from './Page'
+
+type Named = Attributed & { id: number; name: string }
 
 interface Props<T> {
   kind: Kind
@@ -21,19 +25,12 @@ interface Props<T> {
 }
 
 /** The page of the one record in the address. */
-export function RecordPage<T extends { id: number; name: string }>(props: Props<T>) {
+export function RecordPage<T extends Named>(props: Props<T>) {
   const { id = '' } = useParams()
   return /^\d{1,15}$/.test(id) ? <Loaded key={id} id={Number(id)} {...props} /> : <Gone kind={props.kind} />
 }
 
-function Loaded<T extends { id: number; name: string }>({
-  id,
-  kind,
-  useRecord,
-  labels,
-  form,
-  children,
-}: Props<T> & { id: number }) {
+function Loaded<T extends Named>({ id, kind, useRecord, labels, form, children }: Props<T> & { id: number }) {
   const query = useRecord(id)
   const navigate = useNavigate()
   const [open, setOpen] = useState<'form' | 'delete' | null>(null)
@@ -69,6 +66,7 @@ function Loaded<T extends { id: number; name: string }>({
           Delete
         </Button>
       </PageHeading>
+      <Attribution added_by={record.added_by} changed_by={record.changed_by} />
       {children(record)}
       {open === 'form' && form(record, close)}
       {open === 'delete' && (

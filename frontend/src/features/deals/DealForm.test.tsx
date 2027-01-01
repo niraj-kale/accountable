@@ -38,6 +38,8 @@ const DEAL: Deal = {
   close_date: '2026-12-01',
   position: 0,
   late: false,
+  added_by: null,
+  changed_by: null,
 }
 
 let sent: { method: string; url: string; body: Record<string, unknown> }[]

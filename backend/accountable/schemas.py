@@ -34,6 +34,8 @@ def _text(limit: int, needed: str | None = None) -> BeforeValidator:
         if value is not None and not isinstance(value, str):
             raise plain("Enter some text.")
         value = (value or "").strip() or None
+        if value and "\0" in value:  # Postgres can't store it
+            raise plain("This has a character that can't be saved. Type it again.")
         try:
             (value or "").encode()
         except UnicodeEncodeError:  # half of an emoji, which the database can't save
@@ -157,6 +159,8 @@ class DealRow(Reply):
     close_date: date | None
     position: float
     late: bool
+    added_by: str | None
+    changed_by: str | None
 
 
 class DealFields(BaseModel):
@@ -213,6 +217,8 @@ class ContactRow(Reply):
     organization_name: str | None
     status: Status
     last_activity: date | None
+    added_by: str | None
+    changed_by: str | None
 
 
 class ContactPage(ContactRow):
@@ -248,6 +254,8 @@ class OrganizationRow(Reply):
     contact_count: int
     deal_count: int
     open_value: int
+    added_by: str | None
+    changed_by: str | None
 
 
 class OrganizationPage(OrganizationRow):
@@ -289,6 +297,7 @@ class Entry(Reply):
     # The deal it was logged on. The name is there only on a contact's timeline.
     deal_id: int | None = None
     deal_name: str | None = None
+    added_by: str | None = None
 
 
 class ActivityFields(BaseModel):

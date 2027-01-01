@@ -39,7 +39,10 @@ On your computer both servers listen only on `127.0.0.1`. If a port is taken, st
 
 ## Rules the code keeps
 
-- Every API route checks the token's signature, expiry, issuer and audience, and refuses with 401.
+- Every API route checks the token's signature (ES256 or RS256, with Supabase's published keys), expiry, issuer and audience, with 10 seconds of leeway, and refuses with 401. If the keys can't be fetched it answers 500, never 401, so a working sign-in doesn't look ended.
+- Text with a NUL character is refused, and an id too large for the database is "not found", so neither reaches Postgres as an error.
+- Each write adds or updates the person's `users` row, with an empty email if the token has none.
+- The built frontend is served only if it exists when the app starts. Any other address outside `/api` gets `index.html`.
 - Row level security is on for every table in Postgres, with no policies, so the publishable key can't read or change them through Supabase's Data API. The backend connects as the tables' owner.
 - Each endpoint saves inside its own function, so a change is committed before the reply is sent. It isn't committed from a FastAPI `yield` dependency, which runs after the reply.
 - SQLite is opened with `autocommit=False`, without which a failed first start leaves empty tables behind.

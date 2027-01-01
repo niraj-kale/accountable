@@ -4,11 +4,14 @@ from itertools import permutations
 import pytest
 
 from accountable import pipeline, rules
+from accountable.auth import Person
 from accountable.tables import contacts, deals, stage_changes
+from accountable.who import remember
 
-from .helpers import DAY, add_column, add_contact, add_deal, add_organization, column, row, rows
+from .helpers import DAY, SAM, add_column, add_contact, add_deal, add_organization, column, row, rows
 
 OLD_DATE = date(2026, 12, 1)
+SOMEONE = Person(SAM["sub"], SAM["name"], SAM["email"])
 
 
 def move(client, deal_id, stage, before=None):
@@ -44,6 +47,8 @@ def test_the_list_has_everything_a_card_and_a_row_need(client, db):
             "close_date": "2026-10-14",
             "position": 2.5,
             "late": True,
+            "added_by": None,
+            "changed_by": None,
         }
     ]
 
@@ -94,7 +99,7 @@ def test_reordering_a_column_adds_nothing_to_the_timeline(client, db):
     assert reply["new_customer"] is None
     assert rows(db, stage_changes) == []
     after = row(db, deals, ids["C"])
-    assert {**after, "position": None} == {**before, "position": None}
+    assert {**after, "position": None} == {**before, "position": None, "updated_by": SAM["sub"]}
 
 
 # Winning (DEAL-4)
@@ -188,14 +193,16 @@ def test_a_stage_changed_somewhere_else_puts_the_deal_at_the_top(db):
     add_column(db, "Proposal", "AB")
     card = add_deal(db, "X")
     with db.write() as conn:
-        pipeline.change_stage(conn, card, "Proposal", DAY, at_top=True)
+        pipeline.change_stage(conn, card, "Proposal", DAY, remember(conn, SOMEONE), at_top=True)
     assert column(db, "Proposal") == "XAB"
 
 
 def test_a_date_and_probability_given_with_the_change_are_kept(db):
     card = add_deal(db, "X")
     with db.write() as conn:
-        pipeline.change_stage(conn, card, "Negotiation", DAY, at_top=True, probability=90, close_date=OLD_DATE)
+        pipeline.change_stage(
+            conn, card, "Negotiation", DAY, remember(conn, SOMEONE), at_top=True, probability=90, close_date=OLD_DATE
+        )
     saved = row(db, deals, card)
     assert (saved["probability"], saved["close_date"]) == (90, OLD_DATE)
 

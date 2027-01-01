@@ -44,6 +44,7 @@ def new_db(own_database: Path):
 
 
 def copies(db: Database) -> list[Path]:
+    assert db.path
     return sorted((db.path.parent / "backups").glob("*"))
 
 
@@ -283,7 +284,7 @@ def test_serve_stops_and_names_the_port_when_it_is_taken(own_database, capsys, m
 
 
 def test_every_table_is_replaced():
-    assert {t.name for t in metadata.sorted_tables} == {t.name for t in RECORD_TABLES} | {"app_info"}
+    assert {t.name for t in metadata.sorted_tables} == {t.name for t in RECORD_TABLES} | {"app_info", "users"}
 
 
 def test_nothing_was_left_open(new_db):

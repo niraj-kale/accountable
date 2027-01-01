@@ -9,6 +9,8 @@ from sqlalchemy import Connection, delete, func, insert, inspect, select
 from sqlalchemy.exc import DatabaseError
 
 from .db import Database
+from .errors import StoreError
+from .migrate import upgrade_from_1
 from .sample_data import Records, build_sample
 from .tables import (
     SCHEMA_VERSION,
@@ -19,11 +21,8 @@ from .tables import (
     metadata,
     organizations,
     stage_changes,
+    users,
 )
-
-
-class StoreError(Exception):
-    """A problem to show in plain words. Nothing was changed."""
 
 
 def now() -> datetime:
@@ -31,14 +30,46 @@ def now() -> datetime:
 
 
 def prepare(db: Database, today: date) -> None:
-    """On a first start, creates the tables and loads the sample data. After that, does nothing."""
-    if _is_set_up(db):
-        return
-    db.path.parent.mkdir(parents=True, exist_ok=True)
+    """On a first start, creates the tables and loads the sample data.
+
+    After that, it only brings an older database up to date.
+    """
+    version = _version(db)
+    if version is None:
+        _set_up(db, today)
+    elif version != SCHEMA_VERSION:
+        _upgrade(db)
+
+
+def _set_up(db: Database, today: date) -> None:
+    _make_folder(db)
     with db.write() as conn:
-        metadata.create_all(conn)
+        _create_tables(db, conn)
         insert_records(conn, build_sample(today))
         _mark_as_set_up(conn, today)
+
+
+def _upgrade(db: Database) -> None:
+    copy = _copy_first(db)
+    try:
+        with db.write() as conn:
+            upgrade_from_1(conn)
+            db.secure(conn)
+    except DatabaseError as error:
+        raise StoreError(
+            f"The database couldn't be brought up to date, so nothing was changed.{_saved(copy)} "
+            f"{_whereabouts(db)} ({error.orig})"
+        ) from error
+
+
+def _create_tables(db: Database, conn: Connection) -> None:
+    metadata.create_all(conn)
+    db.secure(conn)
+
+
+def _make_folder(db: Database) -> None:
+    if db.path:
+        db.path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def seed(db: Database, today: date) -> Path | None:
@@ -60,7 +91,8 @@ def record_counts(db: Database) -> dict[str, int]:
 
 
 def back_up(db: Database) -> Path:
-    """Saves a dated copy, complete even if the app is running."""
+    """Saves a dated copy of a SQLite file, complete even if the app is running."""
+    assert db.path is not None
     folder = db.path.parent / "backups"
     folder.mkdir(parents=True, exist_ok=True)
     name = f"accountable-{now():%Y-%m-%d-%H%M%S}"
@@ -104,53 +136,70 @@ def _insert(conn: Connection, table, rows: list[dict], **links: list[int]) -> li
 
 
 def _replace(db: Database, today: date, records: Records | None) -> Path | None:
-    copy = None
-    if _is_set_up(db):
-        try:
-            copy = back_up(db)
-        except (OSError, sqlite3.Error) as error:
-            raise StoreError(
-                f"The database couldn't be copied, so nothing was changed. It's at {db.path}. ({error})"
-            ) from error
-    db.path.parent.mkdir(parents=True, exist_ok=True)
+    version = _version(db)
+    copy = None if version is None else _copy_first(db)
+    _make_folder(db)
     try:
         with db.write() as conn:
-            metadata.create_all(conn)
+            if version not in (None, SCHEMA_VERSION):
+                upgrade_from_1(conn)
+            _create_tables(db, conn)
+            # Nobody's account is removed.
             for table in reversed(metadata.sorted_tables):
-                conn.execute(delete(table))
+                if table is not users:
+                    conn.execute(delete(table))
             if records:
                 insert_records(conn, records)
             _mark_as_set_up(conn, today)
     except DatabaseError as error:
-        saved = f" A copy of your records was still saved at {copy}." if copy else ""
         raise StoreError(
             "The records couldn't be replaced, so nothing was changed. Close any other program that's using it, "
-            f"then try again. It's at {db.path}.{saved} ({error.orig})"
+            f"then try again. {_whereabouts(db)}{_saved(copy)} ({error.orig})"
         ) from error
     return copy
+
+
+def _copy_first(db: Database) -> Path | None:
+    """Copies a SQLite file before it's changed. Nothing is copied from Postgres."""
+    if db.path is None:
+        return None
+    try:
+        return back_up(db)
+    except (OSError, sqlite3.Error) as error:
+        raise StoreError(
+            f"The database couldn't be copied, so nothing was changed. {_whereabouts(db)} ({error})"
+        ) from error
+
+
+def _saved(copy: Path | None) -> str:
+    return f" A copy of your records was still saved at {copy}." if copy else ""
+
+
+def _whereabouts(db: Database) -> str:
+    return f"It's at {db.path}." if db.path else f"It's {db.name}."
 
 
 def _mark_as_set_up(conn: Connection, today: date) -> None:
     conn.execute(insert(app_info).values(schema_version=SCHEMA_VERSION, set_up_on=today))
 
 
-def _is_set_up(db: Database) -> bool:
-    """Whether there's a database to use. Stops if there's one that this version can't use."""
-    if not db.path.exists():
-        return False
+def _version(db: Database) -> int | None:
+    """The version of the database, or nothing if there's none yet. Stops if it can't be used."""
+    if db.path and not db.path.exists():
+        return None
     try:
         with db.read() as conn:
             tables = inspect(conn).get_table_names()
             if not tables:
-                return False
+                return None
             version = conn.scalar(select(app_info.c.schema_version)) if app_info.name in tables else None
     except DatabaseError as error:
         raise StoreError(
-            f"The database can't be read, so nothing was changed. It's at {db.path}. ({error.orig})"
-        ) from error
-    if version != SCHEMA_VERSION:
+            f"The database can't be read, so nothing was changed. {_whereabouts(db)} ({error.orig})"
+        ) from (error)
+    if version not in (1, SCHEMA_VERSION):
         raise StoreError(
             "The database was made by a different version of Accountable or another program, "
-            f"so nothing was changed. It's at {db.path}."
+            f"so nothing was changed. {_whereabouts(db)}"
         )
-    return True
+    return version

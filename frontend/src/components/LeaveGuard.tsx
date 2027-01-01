@@ -24,6 +24,11 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
+/** Whether leaving now would lose something typed. */
+export function somethingToLose(): boolean {
+  return guards.some((guard) => guard.hasSomethingToLose())
+}
+
 /**
  * Asks before a link, the browser's Back button, or closing the tab loses something. Put it on the
  * page only while there's something to lose, or give it `when`, which is called as the page is left.
@@ -56,7 +61,7 @@ function Blocker() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     const samePage = currentLocation.pathname === nextLocation.pathname
     if (samePage || (nextLocation.state as Partial<typeof RECORD_DELETED> | null)?.recordDeleted) return false
-    return guards.some((guard) => guard.hasSomethingToLose())
+    return somethingToLose()
   })
   return blocker.state === 'blocked' ? <LeaveQuestion onStay={blocker.reset} onLeave={blocker.proceed} /> : null
 }

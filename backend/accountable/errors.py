@@ -12,6 +12,10 @@ log = logging.getLogger("accountable")
 CHECK_FIELDS = "Check the highlighted fields."
 
 
+class StoreError(Exception):
+    """A problem with the database, to show in plain words. Nothing was changed."""
+
+
 class Problem(Exception):
     """Something the person can put right, or should know about."""
 

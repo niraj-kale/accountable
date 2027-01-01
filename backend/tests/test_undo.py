@@ -5,7 +5,7 @@ from sqlalchemy import delete, insert, update
 
 from accountable.tables import contacts, deals, stage_changes
 
-from .helpers import DAY, add_column, add_contact, add_deal, column, row, rows
+from .helpers import DAY, SAM, add_column, add_contact, add_deal, column, row, rows
 
 OLD_DATE = date(2026, 12, 1)
 
@@ -43,7 +43,7 @@ def test_undo_puts_everything_back(client, db, deal_id, contact_id, stage):
     reply = undo(client, deal_id, moved["stage_change_id"])
     assert reply.status_code == 200
     assert reply.json()["stage"] == "Proposal"
-    assert row(db, deals, deal_id) == before
+    assert row(db, deals, deal_id) == before | {"updated_by": SAM["sub"]}
     assert row(db, contacts, contact_id)["status"] == "Qualified"
     assert rows(db, stage_changes) == []
     assert column(db, "Proposal") == "AXB"

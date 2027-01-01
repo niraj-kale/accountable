@@ -7,23 +7,41 @@ import { column, dialog, openBoard, openRecord, openTable, panel, question, rows
 
 const LISTS = ['/', '/organizations', '/contacts', '/deals', '/pipeline'] as const
 
+const WIDTHS = [1280, 1440]
+
+async function checkLoaded(page: Page, name: string, fullPage = true): Promise<void> {
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => document.fonts.ready)
+  const width = page.viewportSize()!.width
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(sideways, `${name} at ${width} doesn't scroll sideways`).toBeLessThanOrEqual(0)
+  expect(await faintText(page), 'text that is hard to read').toEqual([])
+  await page.screenshot({ path: join(root, 'test-results/screens', `${name}-${width}.png`), fullPage })
+}
+
 async function check(page: Page, path: string, name: string): Promise<void> {
-  for (const width of [1280, 1440]) {
+  for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 })
     await page.goto(path)
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
-    await page.waitForLoadState('networkidle')
-    await page.evaluate(() => document.fonts.ready)
-    const sideways = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(sideways, `${path} at ${width} doesn't scroll sideways`).toBeLessThanOrEqual(0)
-    expect(await faintText(page), 'text that is hard to read').toEqual([])
-    await page.screenshot({
-      path: join(root, 'test-results/screens', `${name}-${width}.png`),
-      fullPage: path !== '/pipeline',
-    })
+    await checkLoaded(page, name, path !== '/pipeline')
   }
+}
+
+async function checkSignIn(page: Page, name: string): Promise<void> {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await checkLoaded(page, name)
+  }
+  await page.getByLabel('Email').fill('nobody@example.com')
+  await page.getByLabel('Password').fill('not the password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await checkReadable(page)
 }
 
 const nameOf = (path: string) => (path === '/' ? 'dashboard' : path.slice(1).replace('/', '-'))
@@ -130,8 +148,21 @@ test.describe('with no records', () => {
   }
 })
 
+test.describe('signed out', () => {
+  test.use({ signedIn: false, expectedErrors: /status of 400/ })
+  test('the sign-in screen', ({ page }) => checkSignIn(page, 'sign-in'))
+})
+
 test.describe('in dark mode', () => {
   test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('accountable-theme', 'dark')))
+
+  test.describe('signed out', () => {
+    test.use({ signedIn: false, expectedErrors: /status of 400/ })
+    test('the sign-in screen', async ({ page }) => {
+      await checkSignIn(page, 'sign-in-dark')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    })
+  })
 
   test.describe('with the sample records', () => {
     for (const path of PAGES) {

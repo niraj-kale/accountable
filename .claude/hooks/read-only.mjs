@@ -8,7 +8,7 @@ const GIT_READERS = new Set(['diff', 'grep', 'log', 'ls-files', 'merge-base', 'r
 // Git options that write a file or start another program, which git also accepts shortened
 const GIT_BANNED = ['--output', '--ext-diff', '--textconv', '--open-files-in-pager']
 // Whole commands each agent may also run
-const EXTRA = { reviewer: [], 'ui-check': ['npm run dev'] }
+const EXTRA = { reviewer: [], 'ui-check': ['npm run dev:test'] }
 
 // One piece of a command: a space, a joiner, a quoted string or plain text.
 // Anything else, such as a redirect, $, a backtick or a second line, matches nothing.

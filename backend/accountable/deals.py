@@ -7,11 +7,13 @@ from sqlalchemy import Connection, delete, select, update
 
 from . import pipeline, rules
 from .activities import count_open_follow_ups
+from .auth import CurrentPerson
 from .db import Db, add_row, count_rows
 from .errors import invalid, not_found
 from .links import link_main_contact, link_organization
 from .schemas import DealChanges, DealRow, DeletePreview, MoveRequest, NewDeal, RecordId, SavedDeal, UndoRequest
 from .tables import activities, contacts, deals, organizations, stage_changes
+from .who import credited, names, remember
 
 router = APIRouter(prefix="/deals")
 
@@ -31,6 +33,8 @@ def deal_rows(conn: Connection, today: date, *conditions) -> list[DealRow]:
             deals.c.probability,
             deals.c.close_date,
             deals.c.position,
+            deals.c.created_by,
+            deals.c.updated_by,
         )
         .select_from(
             deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
@@ -40,8 +44,9 @@ def deal_rows(conn: Connection, today: date, *conditions) -> list[DealRow]:
         .where(*conditions)
         .order_by(deals.c.position, deals.c.id)
     )
+    known = names(conn)
     return [
-        DealRow(**deal, late=rules.is_late(deal["stage"], deal["close_date"], today))
+        DealRow(**credited(deal, known), late=rules.is_late(deal["stage"], deal["close_date"], today))
         for deal in conn.execute(query).mappings()
     ]
 
@@ -60,7 +65,7 @@ def list_deals(db: Db) -> list[DealRow]:
 
 
 @router.post("", status_code=201)
-def add_deal(body: NewDeal, db: Db) -> SavedDeal:
+def add_deal(body: NewDeal, db: Db, person: CurrentPerson) -> SavedDeal:
     today = rules.today()
     fields = body.model_dump()
     closing = body.stage not in rules.OPEN_STAGES
@@ -70,11 +75,12 @@ def add_deal(body: NewDeal, db: Db) -> SavedDeal:
     if fields["probability"] is None:
         fields["probability"] = rules.USUAL_PROBABILITY[body.stage]
     with db.write() as conn:
-        link_organization(conn, fields)
-        link_main_contact(conn, fields, fields["organization_id"])
+        by = remember(conn, person)
+        link_organization(conn, fields, by)
+        link_main_contact(conn, fields, fields["organization_id"], by)
         position = pipeline.place_at_top(conn, body.stage)
-        deal_id = add_row(conn, deals, {**fields, "position": position})
-        customer = pipeline.make_customer(conn, fields["main_contact_id"]) if body.stage == "Won" else None
+        deal_id = add_row(conn, deals, {**fields, "position": position, "created_by": by})
+        customer = pipeline.make_customer(conn, fields["main_contact_id"], by) if body.stage == "Won" else None
         return SavedDeal(
             deal=deal_row(conn, deal_id, today),
             new_customer=customer.name if customer and customer.is_new else None,
@@ -88,7 +94,7 @@ def open_deal(deal_id: RecordId, db: Db) -> DealRow:
 
 
 @router.patch("/{deal_id}")
-def edit_deal(deal_id: RecordId, body: DealChanges, db: Db) -> SavedDeal:
+def edit_deal(deal_id: RecordId, body: DealChanges, db: Db, person: CurrentPerson) -> SavedDeal:
     today = rules.today()
     changes = body.model_dump(exclude_unset=True)
     move = pipeline.Move()
@@ -98,22 +104,24 @@ def edit_deal(deal_id: RecordId, body: DealChanges, db: Db) -> SavedDeal:
         _check_closed_deal(stage, changes, today)
         if "probability" in changes and changes["probability"] is None:
             changes["probability"] = rules.USUAL_PROBABILITY[stage]
-        link_organization(conn, changes)
-        link_main_contact(conn, changes, changes.get("organization_id", deal.organization_id))
+        by = remember(conn, person)
+        link_organization(conn, changes, by)
+        link_main_contact(conn, changes, changes.get("organization_id", deal.organization_id), by)
         if stage != deal.stage:
             # The main contact is saved first, because they're the one a win makes a customer.
-            _save(conn, deal_id, {k: v for k, v in changes.items() if k not in ("probability", "close_date")})
+            _save(conn, deal_id, {k: v for k, v in changes.items() if k not in ("probability", "close_date")}, by)
             move = pipeline.change_stage(
                 conn,
                 deal_id,
                 stage,
                 today,
+                by,
                 at_top=True,
                 probability=changes.get("probability"),
                 close_date=changes.get("close_date"),
             )
             changes = {"close_date": None} if changes.get("close_date", today) is None else {}
-        _save(conn, deal_id, changes)
+        _save(conn, deal_id, changes, by)
         return SavedDeal(
             deal=deal_row(conn, deal_id, today),
             stage_change_id=move.stage_change_id,
@@ -121,9 +129,9 @@ def edit_deal(deal_id: RecordId, body: DealChanges, db: Db) -> SavedDeal:
         )
 
 
-def _save(conn: Connection, deal_id: int, changes: dict) -> None:
+def _save(conn: Connection, deal_id: int, changes: dict, by: str) -> None:
     if changes:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(changes))
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(changes | {"updated_by": by}))
 
 
 def _check_closed_deal(stage: rules.StageName, fields: dict, today: date) -> None:
@@ -153,24 +161,26 @@ def preview_delete(deal_id: RecordId, db: Db) -> DeletePreview:
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_deal(deal_id: RecordId, db: Db) -> None:
+def delete_deal(deal_id: RecordId, db: Db, person: CurrentPerson) -> None:
     with db.write() as conn:
+        remember(conn, person)
         if not conn.execute(delete(deals).where(deals.c.id == deal_id)).rowcount:
             raise not_found("deal")
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: RecordId, body: MoveRequest, db: Db) -> SavedDeal:
+def move_deal(deal_id: RecordId, body: MoveRequest, db: Db, person: CurrentPerson) -> SavedDeal:
     today = rules.today()
     with db.write() as conn:
-        move = pipeline.change_stage(conn, deal_id, body.stage, today, before_id=body.before_id)
+        by = remember(conn, person)
+        move = pipeline.change_stage(conn, deal_id, body.stage, today, by, before_id=body.before_id)
         deal = deal_row(conn, deal_id, today)
     return SavedDeal(deal=deal, stage_change_id=move.stage_change_id, new_customer=move.new_customer)
 
 
 @router.post("/{deal_id}/undo-move")
-def undo_move(deal_id: RecordId, body: UndoRequest, db: Db) -> DealRow:
+def undo_move(deal_id: RecordId, body: UndoRequest, db: Db, person: CurrentPerson) -> DealRow:
     today = rules.today()
     with db.write() as conn:
-        pipeline.undo_move(conn, deal_id, body.stage_change_id)
+        pipeline.undo_move(conn, deal_id, body.stage_change_id, remember(conn, person))
         return deal_row(conn, deal_id, today)

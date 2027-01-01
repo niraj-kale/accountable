@@ -9,7 +9,7 @@ from accountable import pipeline, rules
 from accountable.main import create_app
 from accountable.tables import contacts, deals, organizations, stage_changes
 
-from .helpers import add_contact, add_deal, row, rows
+from .helpers import add_contact, add_deal, bearer, row, rows
 
 
 def test_meta_has_today_and_the_stages(client):
@@ -45,7 +45,9 @@ def test_an_unexpected_failure_gives_a_plain_message(db, monkeypatch):
     def fail():
         raise RuntimeError("secret detail")
 
-    with TestClient(create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+    with TestClient(
+        create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False, headers=bearer()
+    ) as client:
         monkeypatch.setattr(rules, "today", fail)
         reply = client.get("/api/meta")
     assert reply.status_code == 500
@@ -79,7 +81,9 @@ def test_if_one_part_of_a_win_fails_none_of_it_is_saved(db, monkeypatch):
         raise RuntimeError("stopped halfway")
 
     monkeypatch.setattr(pipeline, "make_customer", fail)
-    with TestClient(create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+    with TestClient(
+        create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False, headers=bearer()
+    ) as client:
         reply = client.post(f"/api/deals/{deal_id}/move", json={"stage": "Won", "before_id": None})
     assert reply.status_code == 500
     assert "nothing was changed" in reply.json()["message"]
@@ -177,6 +181,8 @@ def test_a_record_number_too_large_for_the_database_is_refused(client, path, bod
     ],
 )
 def test_so_is_one_in_an_address(db, method, path):
-    with TestClient(create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
+    with TestClient(
+        create_app(), base_url="http://127.0.0.1", raise_server_exceptions=False, headers=bearer()
+    ) as client:
         reply = client.request(method, f"/api{path}", json={} if method == "PATCH" else None)
     assert reply.status_code == 422

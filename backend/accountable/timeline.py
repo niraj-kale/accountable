@@ -11,6 +11,7 @@ from .db import Db
 from .links import must_exist
 from .schemas import Entry, RecordId
 from .tables import activities, contacts, deals, stage_changes
+from .who import names
 
 router = APIRouter()
 
@@ -32,6 +33,7 @@ def activity_entries(conn: Connection, today: date, *conditions) -> list[Logged]
         .select_from(activities.outerjoin(deals, activities.c.deal_id == deals.c.id))
         .where(*conditions)
     )
+    known = names(conn)
     return [
         Logged(
             Entry(
@@ -45,6 +47,7 @@ def activity_entries(conn: Connection, today: date, *conditions) -> list[Logged]
                 done=row.done,
                 overdue=rules.is_overdue(row.follow_up_on, today, row.done),
                 deal_id=row.deal_id,
+                added_by=known.get(row.created_by),
             ),
             row.created_at,
         )
@@ -54,6 +57,7 @@ def activity_entries(conn: Connection, today: date, *conditions) -> list[Logged]
 
 def stage_entries(conn: Connection, *conditions) -> list[Logged]:
     query = select(stage_changes).join(deals, stage_changes.c.deal_id == deals.c.id).where(*conditions)
+    known = names(conn)
     return [
         Logged(
             Entry(
@@ -63,6 +67,7 @@ def stage_entries(conn: Connection, *conditions) -> list[Logged]:
                 from_stage=row.from_stage,
                 to_stage=row.to_stage,
                 deal_id=row.deal_id,
+                added_by=known.get(row.created_by),
             ),
             row.created_at,
         )

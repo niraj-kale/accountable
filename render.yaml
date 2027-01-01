@@ -1,0 +1,19 @@
+# One free web service: FastAPI serves the built frontend and the API.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: npm run setup && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: 26.13.1
+      - key: PYTHON_VERSION
+        value: 3.12.12

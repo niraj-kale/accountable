@@ -6,6 +6,12 @@ export interface Stage {
   open: boolean
 }
 
+/** Who added a record and who last changed it: a name, or an email. Empty for sample records. */
+export interface Attributed {
+  added_by: string | null
+  changed_by: string | null
+}
+
 export interface Meta {
   /** The backend's date. The browser's own date is never used. */
   today: string
@@ -13,7 +19,7 @@ export interface Meta {
 }
 
 /** Dates are written as 2026-12-31, without a time. */
-export interface Deal {
+export interface Deal extends Attributed {
   id: number
   name: string
   organization_id: number | null
@@ -39,7 +45,7 @@ export interface SavedDeal {
 
 export type Status = 'Lead' | 'Qualified' | 'Customer'
 
-export interface Contact {
+export interface Contact extends Attributed {
   id: number
   name: string
   email: string | null
@@ -56,7 +62,7 @@ export interface ContactPage extends Contact {
   deals: Deal[]
 }
 
-export interface Organization {
+export interface Organization extends Attributed {
   id: number
   name: string
   website: string | null
@@ -99,6 +105,7 @@ export interface Entry {
   deal_id: number | null
   /** Only on a contact's timeline. */
   deal_name: string | null
+  added_by: string | null
 }
 
 /** The contact or deal something is about, and their organization. */

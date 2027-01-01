@@ -92,7 +92,7 @@ test('winning a deal closes it today and makes its contact a customer, and Undo 
   app,
 }) => {
   const deal = async () => {
-    const deals = await (await fetch(`${app.url}/api/deals`)).json()
+    const deals = await (await app.fetch('/api/deals')).json()
     return deals.find(
       (d: { name: string; stage: string; organization_name: string }) =>
         d.name === 'Meeting room screens' && d.organization_name === 'Alder & Finch',
@@ -111,7 +111,8 @@ test('winning a deal closes it today and makes its contact a customer, and Undo 
   expect((await undo.boundingBox())!.height, 'Undo stays on one line').toBeLessThan(40)
   await undo.click()
   await expect.poll(() => names(page, 'Qualified')).toEqual(order)
-  expect(await deal()).toEqual(before)
+  // Undoing a move is a change too
+  expect(await deal()).toEqual({ ...before, changed_by: 'Sam Reed' })
 })
 
 test('Ctrl+Z while typing a date in a form leaves the deal that was just won alone', async ({ page }) => {
@@ -205,7 +206,7 @@ test('the columns are in order, and each shows its own totals and its cards in f
     probability: number
     close_date: string
   }
-  const deals: Deal[] = await (await fetch(`${app.url}/api/deals`)).json()
+  const deals: Deal[] = await (await app.fetch('/api/deals')).json()
   const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
   const stages = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost'] as const
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(
@@ -233,9 +234,9 @@ test('the columns are in order, and each shows its own totals and its cards in f
 })
 
 test('six-figure amounts and full dates fit on a card at 1280 pixels wide', async ({ page, app }) => {
-  const deals: { id: number; name: string }[] = await (await fetch(`${app.url}/api/deals`)).json()
+  const deals: { id: number; name: string }[] = await (await app.fetch('/api/deals')).json()
   const late = deals.find((deal) => deal.name === 'Fleet tracking')!
-  const change = await fetch(`${app.url}/api/deals/${late.id}`, {
+  const change = await app.fetch(`/api/deals/${late.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ value: 999_999, close_date: '2026-10-13' }),
@@ -260,7 +261,7 @@ test.describe('a deal that has been changed since it was won', () => {
     await drag(page, moved, 'Won', 0)
     await expect(message(page)).toContainText('Meeting room screens won.')
     // As if from another tab
-    const change = await fetch(`${app.url}/api/deals/${id}`, {
+    const change = await app.fetch(`/api/deals/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ close_date: '2026-10-14' }),

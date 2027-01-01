@@ -1,3 +1,5 @@
+import { accessToken, reportRefused, SIGN_IN_UNREACHABLE } from '../auth/supabase'
+
 export type FieldMessages = Record<string, string>
 
 const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
@@ -17,13 +19,24 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
+function headersFor(token: string | null, body: unknown) {
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  return headers
+}
+
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  // Not a refusal: the sign-in is kept, and renewed when Supabase can be reached.
+  const token = await accessToken().catch(() => {
+    throw new ApiError(0, SIGN_IN_UNREACHABLE)
+  })
   let response: Response
   let reply: unknown = null
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: headersFor(token, body),
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (response.status !== 204) reply = await response.json()
@@ -31,6 +44,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     // No reply, or one that isn't JSON, which is what Vite sends when the backend is down.
     throw new ApiError(0, method === 'GET' ? NOT_ANSWERING : NOT_SAVED)
   }
+  if (response.status === 401 && token) reportRefused(token)
   if (!response.ok) {
     const { message, fields } = reply as { message: string; fields: FieldMessages }
     throw new ApiError(response.status, message, fields)

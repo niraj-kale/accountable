@@ -6,6 +6,7 @@ from accountable.tables import activities, contacts, deals, organizations, stage
 
 from .helpers import (
     DAY,
+    SAM,
     add_activity,
     add_column,
     add_contact,
@@ -107,9 +108,14 @@ def test_only_the_fields_sent_change(client, db):
     deal_id = add_deal(db, stage="Proposal", value=500, probability=65, close_date=DAY)
     before = row(db, deals, deal_id)
     edit(client, deal_id, name="New name")
-    assert row(db, deals, deal_id) == before | {"name": "New name"}
+    assert row(db, deals, deal_id) == before | {"name": "New name", "updated_by": SAM["sub"]}
     edit(client, deal_id, value=None, close_date=None)
-    assert row(db, deals, deal_id) == before | {"name": "New name", "value": None, "close_date": None}
+    assert row(db, deals, deal_id) == before | {
+        "name": "New name",
+        "value": None,
+        "close_date": None,
+        "updated_by": SAM["sub"],
+    }
     assert rows(db, stage_changes) == []
 
 

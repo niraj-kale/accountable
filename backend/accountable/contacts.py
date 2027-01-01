@@ -5,12 +5,14 @@ from sqlalchemy import Connection, delete, func, select, union_all, update
 
 from . import rules
 from .activities import count_open_follow_ups
+from .auth import CurrentPerson
 from .db import Db, add_row, count_rows
 from .deals import deal_rows
 from .errors import not_found
 from .links import link_organization
 from .schemas import ContactChanges, ContactPage, ContactRow, DeletePreview, NewContact, RecordId
 from .tables import activities, contacts, deals, organizations
+from .who import credited, names, remember
 
 router = APIRouter(prefix="/contacts")
 
@@ -39,6 +41,8 @@ def contact_rows(conn: Connection, *conditions) -> list[ContactRow]:
             organizations.c.name.label("organization_name"),
             contacts.c.status,
             latest.c.last_activity,
+            contacts.c.created_by,
+            contacts.c.updated_by,
         )
         .select_from(
             contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id).outerjoin(
@@ -48,7 +52,8 @@ def contact_rows(conn: Connection, *conditions) -> list[ContactRow]:
         .where(*conditions)
         .order_by(contacts.c.id)
     )
-    return [ContactRow(**row) for row in conn.execute(query).mappings()]
+    known = names(conn)
+    return [ContactRow(**credited(row, known)) for row in conn.execute(query).mappings()]
 
 
 def contact_row(conn: Connection, contact_id: int) -> ContactRow:
@@ -65,10 +70,12 @@ def list_contacts(db: Db) -> list[ContactRow]:
 
 
 @router.post("", status_code=201)
-def add_contact(body: NewContact, db: Db) -> ContactRow:
+def add_contact(body: NewContact, db: Db, person: CurrentPerson) -> ContactRow:
     fields = body.model_dump()
     with db.write() as conn:
-        link_organization(conn, fields)
+        by = remember(conn, person)
+        link_organization(conn, fields, by)
+        fields["created_by"] = by
         return contact_row(conn, add_row(conn, contacts, fields))
 
 
@@ -82,13 +89,14 @@ def open_contact(contact_id: RecordId, db: Db) -> ContactPage:
 
 
 @router.patch("/{contact_id}")
-def edit_contact(contact_id: RecordId, body: ContactChanges, db: Db) -> ContactRow:
+def edit_contact(contact_id: RecordId, body: ContactChanges, db: Db, person: CurrentPerson) -> ContactRow:
     changes = body.model_dump(exclude_unset=True)
     with db.write() as conn:
         contact_row(conn, contact_id)
-        link_organization(conn, changes)
+        by = remember(conn, person)
+        link_organization(conn, changes, by)
         if changes:
-            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(changes))
+            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(changes | {"updated_by": by}))
         return contact_row(conn, contact_id)
 
 
@@ -105,7 +113,8 @@ def preview_delete(contact_id: RecordId, db: Db) -> DeletePreview:
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(contact_id: RecordId, db: Db) -> None:
+def delete_contact(contact_id: RecordId, db: Db, person: CurrentPerson) -> None:
     with db.write() as conn:
+        remember(conn, person)
         if not conn.execute(delete(contacts).where(contacts.c.id == contact_id)).rowcount:
             raise not_found("contact")

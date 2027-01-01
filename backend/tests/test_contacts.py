@@ -25,6 +25,7 @@ def test_add_and_list(client, organization_id):
     added = client.post("/api/contacts", json=body)
     assert added.status_code == 201
     expected = {**body, "id": added.json()["id"], "organization_name": "Harbor Foods", "last_activity": None}
+    expected |= {"added_by": "Sam Reed", "changed_by": None}
     assert added.json() == expected
     assert client.get("/api/contacts").json() == [expected]
 

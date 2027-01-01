@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
+import { type Person, PUBLISHABLE_KEY, SAM, StandIn } from './supabase-stand-in.ts'
 
 export { expect }
 
@@ -40,9 +41,11 @@ export async function waitFor(check: () => boolean | Promise<boolean>, what: str
   }
 }
 
-async function answers(url: string): Promise<boolean> {
+/** The frontend serves its page, and the backend refuses anyone who isn't signed in. */
+export async function answers(url: string): Promise<boolean> {
   try {
-    return (await fetch(url)).ok
+    const { status } = await fetch(url)
+    return status === 200 || status === 401
   } catch {
     return false
   }
@@ -90,6 +93,7 @@ export class App {
   readonly folder = mkdtempSync(join(tmpdir(), 'accountable-test-'))
   readonly database = join(this.folder, 'data', 'accountable.db')
   readonly copies = join(this.folder, 'data', 'backups')
+  readonly standIn = new StandIn()
   apiPort = 0
   webPort = 0
   private api?: Program
@@ -107,6 +111,10 @@ export class App {
     if (!database.startsWith(this.folder)) throw new Error('The tests must never use the real database.')
     return {
       ...process.env,
+      // Set to nothing, so the team's database is never used.
+      DATABASE_URL: '',
+      SUPABASE_URL: this.standIn.url,
+      SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
       ACCOUNTABLE_DB: database,
       ACCOUNTABLE_API_PORT: String(this.apiPort),
       ACCOUNTABLE_WEB_PORT: String(this.webPort),
@@ -115,13 +123,28 @@ export class App {
     }
   }
 
-  async choosePorts(): Promise<void> {
+  /** What a browser holds once a person has signed in to this copy. */
+  signedInState(person: Person = SAM) {
+    const localStorage = [{ name: 'accountable-auth', value: JSON.stringify(this.standIn.signIn(person)) }]
+    return { cookies: [], origins: [{ origin: this.url, localStorage }] }
+  }
+
+  /** Asks the backend as a signed-in person. */
+  fetch(path: string, init: RequestInit = {}, person: Person = SAM): Promise<Response> {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', `Bearer ${this.standIn.accessToken(person)}`)
+    return fetch(`${this.url}${path}`, { ...init, headers })
+  }
+
+  /** Chooses the ports and starts the stand-in, whose address everything else is started with. */
+  async prepare(): Promise<void> {
     this.apiPort = await freePort()
     this.webPort = await freePort()
+    await this.standIn.start()
   }
 
   async start(): Promise<void> {
-    await this.choosePorts()
+    await this.prepare()
     this.web = new Program(process.execPath, [vite], { cwd: join(root, 'frontend'), env: this.env })
     await Promise.all([this.startApi(), waitFor(() => answers(this.url), 'the frontend to start')])
   }
@@ -145,7 +168,7 @@ export class App {
   }
 
   async stop(): Promise<void> {
-    await Promise.all([this.api?.stop(), this.web?.stop()])
+    await Promise.all([this.api?.stop(), this.web?.stop(), this.standIn.stop()])
     rmSync(this.folder, { recursive: true, force: true, maxRetries: 5 })
   }
 
@@ -197,12 +220,15 @@ interface TestFixtures {
   /** Console errors a test expects, such as a failed request. Any other fails the test. */
   expectedErrors: RegExp | null
   app: App
+  /** Whether the browser starts signed in. */
+  signedIn: boolean
   noErrors: void
 }
 
 export const test = base.extend<TestFixtures, { workerApp: App }>({
   records: ['sample', { option: true }],
   expectedErrors: [null, { option: true }],
+  signedIn: [true, { option: true }],
   workerApp: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
@@ -224,6 +250,7 @@ export const test = base.extend<TestFixtures, { workerApp: App }>({
     { auto: true },
   ],
   baseURL: async ({ workerApp }, use) => use(workerApp.url),
+  storageState: async ({ workerApp, signedIn }, use) => use(signedIn ? workerApp.signedInState() : undefined),
   noErrors: [
     async ({ page, expectedErrors }, use) => {
       const problems: string[] = []

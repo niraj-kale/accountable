@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import type { Contact, Dashboard, Deal, Meta, Organization } from './api/types'
+import { SignInGate } from './auth/SignInGate'
 import { routes } from './routes'
 
 export const META: Meta = {
@@ -32,6 +33,8 @@ export const aDeal = (changes: Partial<Deal> = {}): Deal => ({
   close_date: '2026-11-20',
   position: 0,
   late: false,
+  added_by: null,
+  changed_by: null,
   ...changes,
 })
 
@@ -45,6 +48,8 @@ export const aContact = (changes: Partial<Contact> = {}): Contact => ({
   organization_name: 'Harbor Foods',
   status: 'Qualified',
   last_activity: '2026-10-01',
+  added_by: null,
+  changed_by: null,
   ...changes,
 })
 
@@ -57,6 +62,8 @@ export const anOrganization = (changes: Partial<Organization> = {}): Organizatio
   contact_count: 1,
   deal_count: 1,
   open_value: 12_000,
+  added_by: null,
+  changed_by: null,
   ...changes,
 })
 
@@ -133,7 +140,9 @@ export function showApp(address = '/') {
   const router = createMemoryRouter(routes, { initialEntries: [address] })
   const view = render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <SignInGate>
+        <RouterProvider router={router} />
+      </SignInGate>
     </QueryClientProvider>,
   )
   return { ...view, user: userEvent.setup(), router }

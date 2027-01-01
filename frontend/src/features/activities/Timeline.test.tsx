@@ -19,6 +19,7 @@ const anEntry = (changes: Partial<Entry> = {}): Entry => ({
   to_stage: null,
   deal_id: null,
   deal_name: null,
+  added_by: null,
   ...changes,
 })
 
@@ -199,4 +200,16 @@ it("logs an activity on a contact from the contact's page", async () => {
   await user.click(screen.getByRole('button', { name: 'Log call' }))
   expect(await screen.findByText('Call logged.')).toBeInTheDocument()
   expect(changes(backend.sent)).toMatchObject([{ body: { contact_id: 1, description: 'Said hello' } }])
+})
+
+it('shows who made each entry, stage changes included', async () => {
+  await open([anEntry({ added_by: 'Sam Reed' }), { ...aStageChange, added_by: 'jo@example.com' }])
+  const [call, move] = await timeline().findAllByRole('listitem')
+  expect(call).toHaveTextContent('by Sam Reed')
+  expect(move).toHaveTextContent('by jo@example.com')
+})
+
+it('names nobody on a sample entry', async () => {
+  await open([anEntry()])
+  expect(await timeline().findByRole('listitem')).not.toHaveTextContent(/\bby\b/)
 })

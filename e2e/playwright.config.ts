@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test'
 
+// Set to nothing before anything starts, so no test can reach the team's database.
+process.env.DATABASE_URL = ''
+
 export default defineConfig({
   testDir: '.',
   outputDir: '../test-results',
