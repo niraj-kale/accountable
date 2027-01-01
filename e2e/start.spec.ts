@@ -65,6 +65,16 @@ test('npm run dev starts with sample data, and a second copy says the port is ta
     expect(await second.ended).not.toBe(0)
     expect(second.output).toMatch(new RegExp(`Port (${own.apiPort}|${own.webPort}) is already in use`))
     expect(first.running).toBe(true)
+
+    // Whichever server fails first stops the other, so each is also tried alone.
+    for (const [script, port] of [
+      ['dev:api', own.apiPort],
+      ['dev:web', own.webPort],
+    ] as const) {
+      second = new Program('npm', ['run', script], { env: own.env })
+      expect(await second.ended).not.toBe(0)
+      expect(second.output).toContain(`Port ${port} is already in use`)
+    }
   } finally {
     await second?.stop()
     await first.stop()
