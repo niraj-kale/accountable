@@ -10,6 +10,8 @@ Read `docs/spec.md` before anything else. It describes the whole product as it s
 
 Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (what the change is for) and `plan.md` (how to build it). Read only the folder for the current change, named after the current branch. Don't read the other change folders.
 
+When what you build differs from `docs/spec.md`, including a gap the plan accepts or a value the plan picks, update `docs/spec.md` in the same change.
+
 ## Where to find things
 
 - `docs/spec.md`: the product as it stands

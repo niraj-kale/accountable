@@ -91,6 +91,16 @@ Nits:
 - [x] **A half-typed date was lost without asking.** Closing a form with Cancel, Escape or the browser's Back button asks first if anything has changed, but a date with only some of its parts typed didn't count as a change. It does now, and so do a date with a part deleted and a day that doesn't exist
 - [x] **Four or more quick clicks on "Log call" showed an error after saving.** The third review's fix ignored clicks for half a second after saving, so a later one sent the emptied form, which said "Say what happened." Quick clicks are now ignored until there's a pause
 
+## Dark mode review
+
+From the review of the `dark-mode` branch against `main` on January 1, 2027, using `docs/REVIEW.md`. It found nothing important, and the security pass found nothing. The three nits are open:
+
+- [ ] **The open Stage and Status lists are drawn by Chrome,** so in dark mode they aren't the `#0D3644` that the spec gives pick lists. The plan accepted this, but the spec doesn't say so
+- [ ] **The spec doesn't list the hover color in calendars and pick lists** (`#133F4E` in dark mode)
+- [ ] **The branch has one build commit,** where the plan asked for one per phase
+
+One run of `npm run check` during the review failed a speed test: sorting Deals took 102 ms against a limit of 100. It then passed five times out of five. It wasn't compared with `main`.
+
 ## Checks
 
 Added on January 1, 2027, on the `harness` branch: `npm run check`, with Prettier, ESLint, ruff, tsc, ty, gitleaks, a complexity limit of 15, and 80% unit test coverage.
@@ -119,7 +129,7 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 
 `.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It scans the whole history for secrets with gitleaks first, then installs Node.js 26 and the latest uv, and runs `npm run check` with the runner's Google Chrome. It uses no secrets. If an end-to-end test fails, the Playwright report can be downloaded from the run.
 
-Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened. That fix passes `npm run check` on a Mac but hasn't run on GitHub yet, and the speed tests have never run there.
+Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened, and with that fix it passed on GitHub.
 
 ## Commands
 
