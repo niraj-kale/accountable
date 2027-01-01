@@ -15,6 +15,7 @@ Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (w
 - `docs/spec.md`: the product as it stands
 - `docs/changes/<branch name>/`: the current change's intent and plan
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: coding guidelines to follow when writing code
 - `.claude/skills/brand/SKILL.md`: the look, for UI work
 - `docs/STATUS.md`: what's done so far
 
