@@ -2,18 +2,18 @@
 
 ## Everywhere
 
-- **GEN-1** Five sections are always one click away: Dashboard, Organizations, Contacts, Deals and Pipeline. The app opens on the Dashboard.
+- **GEN-1** Five sections are always one click away: Dashboard, Organizations, Contacts, Deals and Pipeline. The app opens on the Dashboard. A top bar on every page holds the search box (FIND-1) and the user menu (AUTH-5).
 - **GEN-2** Every page has its own address, so refresh, back, forward and bookmarks work. Going back to a table keeps its search, sorting, filter and page.
-- **GEN-3** Every change is saved before the app says it's saved, and is still there after a refresh and a restart. If saving fails, the app says so in plain words, and what was typed is still there.
+- **GEN-3** Every change is saved before the app says it's saved, and is still there after a refresh and a restart. If saving fails, the app says so in plain words, and what was typed is still there. Other people's changes appear when a page is opened or the window is used again.
 - **GEN-4** Money is shown in US dollars, as in `$48,000`. Dates are shown as `Dec 31, 2026`. The sides of the charts use short forms, such as `$20K` and `Dec`.
 - **GEN-5** Every screen looks finished with no records: it says what will appear there and offers the button that adds the first one.
 - **GEN-6** Everything works with the keyboard, including moving cards. Each page starts with a "Skip to the page" link. Color is never the only way something is shown.
 - **GEN-7** A message at the bottom of the screen says what a change did, for 5 seconds, or what went wrong, for 10. Several can show at once, and each lasts its own time. One with an Undo button lasts 10 seconds. Ctrl+Z or Cmd+Z undoes the latest of those, but not while a field, form or dialog is in use.
 - **GEN-8** The second half of a double click, or of Enter or Space pressed twice within half a second, does nothing if what's there now isn't what was pressed first. So it can't act on whatever moved into place. A click that only closed a calendar doesn't count as a first press, and separate clicks always count.
-- **GEN-9** The app asks before losing what was typed: on closing a form, following a link, using the browser's Back button, or closing or refreshing the tab. In a dialog, any change counts, a half-typed date included. In the form for logging an activity, only a typed description or next step counts.
+- **GEN-9** The app asks before losing what was typed: on closing a form, following a link, using the browser's Back button, signing out, or closing or refreshing the tab. In a dialog, any change counts, a half-typed date included. In the form for logging an activity, only a typed description or next step counts.
 - **GEN-10** A page that can't load says why and offers "Try again". An address with nothing there says "Page not found", and a record that has gone says it no longer exists.
-- **GEN-11** "Today" comes from the computer's clock. An app left open picks up a new day within a minute, or when its window is used again, and loads everything afresh.
-- **GEN-12** Every page has a toggle between light and dark mode. Light is the default, whatever the device is set to. The browser remembers the choice, so it's still there after a reload, and a page in dark mode doesn't show light first. Each browser keeps its own, `127.0.0.1` and `localhost` count separately, and `npm run seed` and `npm run clear` leave it alone. Charts, dialogs and messages follow the mode.
+- **GEN-11** "Today" comes from the clock of the computer running the backend, so on Render it's the date in UTC, for everyone. An app left open picks up a new day within a minute, or when its window is used again, and loads everything afresh.
+- **GEN-12** The theme is Light, Dark or System, chosen in the user menu. System is the default and follows the device's setting, including a change while the app is open. The browser remembers the choice, so it's still there after a reload and after signing out, and a page in dark mode doesn't show light first. A light or dark choice saved before there was System is kept. Each browser keeps its own, each address counts separately, and `npm run seed` and `npm run clear` leave it alone. The sign-in screen, charts, dialogs and messages follow the theme.
 
 ## Forms
 

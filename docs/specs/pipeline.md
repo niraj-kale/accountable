@@ -8,7 +8,7 @@
 - **PIPE-6** All six columns fit side by side on a screen 1280 pixels wide. Each column scrolls on its own.
 - **PIPE-7** After a card is dropped into Won or Lost from another column, the message that appears has an Undo button for 10 seconds. Undo puts back the deal's stage, place, close date and probability and its main contact's status, and removes the timeline entry. If any of these has been changed again since the drop, nothing is undone and the app says why. One exception: a contact who has won another deal since the drop stays a customer, and the rest is undone. If that win is undone too, their status goes back to what it was before the first.
 - **PIPE-8** A click or Enter opens a card's deal. Space picks a card up, the arrow keys move it, Space drops it and Escape puts it back. Each step is announced to screen readers.
-- **PIPE-9** The board holds still while a card is being dragged. Moves are saved one at a time, in order. If the card to drop before has left that column in the meantime, nothing moves and the app says so.
+- **PIPE-9** The board holds still while a card is being dragged. Moves are saved one at a time, in order. If the card to drop before has left that column in the meantime, nothing moves and the app says so, whoever moved it.
 
 ## How it looks
 

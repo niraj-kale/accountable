@@ -20,9 +20,9 @@
 ## Records
 
 - **REC-1** Required fields: a name for an organization or contact, a name and stage for a deal. Everything else is optional, so a deal can have no organization or main contact.
-- **REC-2** An organization's page shows its details, open pipeline value, contacts and deals, and can add a contact or deal already linked to it. Its website opens in a new tab.
-- **REC-3** A contact's page shows their details, organization, deals and timeline, has the form for logging an activity, and can add a deal with them as main contact. Their email and phone open the computer's own apps.
-- **REC-4** A deal's page shows its details, organization, main contact and timeline, has the form for logging an activity, and has a button for each stage to change it directly.
+- **REC-2** An organization's page shows its details, open pipeline value, contacts and deals, and can add a contact or deal already linked to it. Its website opens in a new tab. It shows who added and last changed it (AUTH-6).
+- **REC-3** A contact's page shows their details, organization, deals and timeline, has the form for logging an activity, and can add a deal with them as main contact. Their email and phone open the computer's own apps. It shows who added and last changed them (AUTH-6).
+- **REC-4** A deal's page shows its details, organization, main contact and timeline, has the form for logging an activity, and has a button for each stage to change it directly. It shows who added and last changed it (AUTH-6).
 - **REC-5** Records can be edited and deleted from their own page as well as from the table.
 - **REC-6** An organization or contact is chosen in a form by typing part of its name. A second detail tells apart two with the same name. Typing a whole name and moving on chooses it, if only one has it. A new name can be added there, and is created when the form is saved, so cancelling leaves nothing behind. A contact added this way is a lead in the deal's organization. Choosing a main contact fills in an empty organization with theirs.
 - **REC-7** Deleting an organization unlinks its contacts and deals. Deleting a contact unlinks their deals, so past revenue still counts, and deletes the contact's own activities. Deleting a deal deletes its activities and stage changes.
@@ -37,10 +37,10 @@ Maria Lopez  (Customer)                                     [ Edit ] [ Delete ]
 [ Details             ]   [ Log:  Call | Note | Email                         ]
 [ Organization        ]   [ What happened?                                    ]
 [ Deals               ]   [ Follow up: Tomorrow | In 3 days | Next week | Pick ]
-                          [ Next step (optional)                        ]
+[ Added by, changed by]   [ Next step (optional)                        ]
 
                           Timeline
-                          Dec 30  Call   Agreed the new price
-                          Dec 28  Stage  Moved from Proposal to Negotiation
+                          Dec 30  Call   Agreed the new price                Sam Reed
+                          Dec 28  Stage  Moved from Proposal to Negotiation  Jo Park
                                          Harbor Foods renewal
 ```

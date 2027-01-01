@@ -1,6 +1,6 @@
 # Dashboard
 
-- **DASH-1** The dashboard shows the figures and panels below. Every deal, contact and follow-up on it links to its page.
+- **DASH-1** The dashboard shows the figures and panels below. Every deal, contact and follow-up on it links to its page. It covers the whole team's records, the same for everyone.
 - **DASH-2** Its figures always match the records. Returning to it after any change shows the new figures.
 
 | Figure or panel | Definition |
@@ -14,7 +14,7 @@
 | Open pipeline by stage | Value, expected revenue and number of deals in each open stage |
 | Sales funnel | Value that reached each stage, from New to Won, and the share that carried on from the stage before |
 | Follow-ups | All that aren't done, overdue first and then by date. Each shows its next step, or the activity's description if it has none. Shows 8, with a button to show the rest |
-| Recent activity | The latest 10 activities and stage changes |
+| Recent activity | The latest 10 activities and stage changes, each with who made it |
 
 - "Last 12 months" means this month and the 11 before it. Months with nothing in them show zero.
 - The funnel covers open deals, plus deals won or lost in the last 12 months. An open or Won deal counts in its current stage and every stage before it. A Lost deal counts up to the stage it was in just before it was lost, or only in New if it was added as Lost, so the funnel shows where value drops out. If that stage was Won, it counts up to Negotiation, because Won is only for deals that are still won.

@@ -2,9 +2,10 @@
 
 ## The Day sheet
 
-The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It has a light and a dark mode (GEN-12), for a laptop or desktop screen. The mockup shows light mode.
+The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It has a light and a dark mode (GEN-12), for a laptop or desktop screen. The mockup shows light mode, and has no top bar.
 
-- Narrow navigation on the left, with an icon and a label for each section. The light and dark toggle is at the bottom of it, with an icon and a label naming the mode it switches to: "Dark mode" or "Light mode". The logo keeps its Midnight square in both modes.
+- Narrow navigation on the left, with an icon and a label for each section. The logo keeps its Midnight square in both modes.
+- A top bar above each page, with the search box and, at the right, a round button with the person's initials. It has no line under it. The theme choice is in its menu, as Light, Dark and System, with the chosen one marked.
 - Color stays quiet. On the dashboard and pipeline, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
 
 Where the mockup and this document differ, this document wins. The mockup's records are invented, and its buttons and dragging don't work. The other two mockups, Flow and Blocks, were not chosen.
@@ -26,7 +27,7 @@ Where the mockup and this document differ, this document wins. The mockup's reco
 | Late, overdue, errors, delete | Raspberry `#EF476F`. With small text: `#C2224C`, white text | The same. Raspberry text on a dark background is `#FF7A96` |
 | Links | `#0E7497` | `#4FC3E8` |
 | Field outlines | `#708A95` | The same |
-| Messages, chart tooltips, and the chosen filter, type or date | Midnight, white text | Sea Mist, Midnight text |
+| Messages, chart tooltips, the initials button, and the chosen filter, type, date or theme | Midnight, white text | Sea Mist, Midnight text |
 | Calendars and pick lists | White | `#0D3644`, to stand out from a black panel or dialog |
 
 In each mode, a stage has the same color on every screen. Cerulean and Raspberry are darkened behind small text and on buttons, because white on the exact colors has a contrast of 4.0 and 3.6. In both modes, all the small-text pairs above reach at least 4.5. Charts, icons and large areas use the exact colors.
@@ -50,5 +51,8 @@ Plain and short, with no exclamation marks. Buttons say what they do: "Add conta
 | A deal is won | Harbor Foods renewal won. Maria Lopez is now a customer. [Undo] |
 | No contacts yet | No contacts yet. Add the people you deal with, starting with your next call. |
 | Nothing found | No deals match "harbor". |
-| Saving failed | This change wasn't saved. Check that Accountable is still running, then try again. |
+| Saving failed | This change wasn't saved. Check that you're online, then try again. |
 | Leaving with text typed | Leave without saving? What you typed will be lost. |
+| Wrong email or password | That email or password isn't right. |
+| Sign-in can't be reached | Sign-in can't be reached. Check that you're online, then try again. |
+| Search box, empty | Search organizations, contacts and deals |
