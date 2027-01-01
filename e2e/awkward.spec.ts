@@ -1,5 +1,5 @@
 import { expect, test } from './app.ts'
-import { card, choose, dialog, message, openRecord, openTable, panel, row, rows, search, typeDate } from './helpers.ts'
+import { card, choose, dialog, doubleClick, message, openRecord, openTable, panel, row, rows, search, typeDate } from './helpers.ts'
 
 const NAMES = [
   `O'Brien "the" & <b>Bold</b> Ltd`,
@@ -68,6 +68,24 @@ test('a double click on Save adds one record', async ({ page }) => {
   await page.reload()
   await expect(row(page, 'Once Only Ltd')).toHaveCount(1)
 })
+
+for (const [section, kind] of [['Organizations', 'organization'], ['Contacts', 'contact'], ['Deals', 'deal']] as const) {
+  test(`a double click that closes a form never opens a record under it: ${section}`, async ({ page }) => {
+    await openTable(page, section)
+    const add = page.getByRole('main').getByRole('button', { name: `Add ${kind}` })
+    for (const name of ['Cancel', `Add ${kind}`]) {
+      await add.click()
+      if (name !== 'Cancel') await page.keyboard.type('Once Only')
+      // Once the form has finished rising into place
+      await page.waitForTimeout(250)
+      await doubleClick(page, dialog(page).getByRole('button', { name }))
+      await expect(dialog(page)).toHaveCount(0)
+      await expect(page).toHaveURL(`/${section.toLowerCase()}`)
+    }
+    await search(page).fill('once only')
+    await expect(rows(page)).toHaveCount(1)
+  })
+}
 
 test('a double click on Log call logs one call, without an error', async ({ page }) => {
   await openRecord(page, 'Contacts', 'Maria Lopez')

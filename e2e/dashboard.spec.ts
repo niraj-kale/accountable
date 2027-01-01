@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './app.ts'
-import { boardFigure, card, dialog, drag, message, money, openBoard, openRecord, openTable, panel, question, search, typeDate } from './helpers.ts'
+import { boardFigure, card, dialog, doubleClick, drag, message, money, openBoard, openRecord, openTable, panel, question, search, typeDate } from './helpers.ts'
 
 const figure = (page: Page, name: string) => page.getByRole('main').locator('dl > div').filter({ hasText: name })
 const amount = (page: Page, name: string) => money(figure(page, name).locator('dd > span').first())
@@ -177,6 +177,22 @@ test('show all follow-ups, mark one done and undo it', async ({ page }) => {
   await page.reload()
   await expect(followUps(page).first()).toBeVisible()
   await expect(mine).toHaveCount(0)
+})
+
+test('a double click marks one follow-up done, not the one that moves up into its place', async ({ page }) => {
+  await open(page)
+  const [first, second] = await followUps(page).getByRole('link').allTextContents()
+  const row = (name: string) => followUps(page).filter({ has: page.getByRole('link', { name, exact: true }) })
+  await doubleClick(page, row(first!).getByRole('checkbox'))
+  await expect(message(page)).toContainText(`${first} marked done.`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^3 follow-ups/)
+  await expect(row(first!)).toHaveCount(0)
+  await expect(row(second!)).toHaveCount(1)
+  await expect(message(page)).not.toContainText(second!)
+
+  // A click of its own still counts
+  await row(second!).getByRole('checkbox').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2 follow-ups/)
 })
 
 test('a follow-up marked done, then opened again in another tab, comes back', async ({ page, context }) => {

@@ -1,0 +1,95 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { ignoreStraySecondPresses } from './secondPress'
+
+const pressed = vi.fn()
+
+beforeAll(ignoreStraySecondPresses)
+beforeEach(async () => {
+  pressed.mockReset()
+  // Another key, so a press in one test isn't the first half of a press in the next
+  await userEvent.keyboard('{Shift}')
+})
+
+/** Each button goes once it's pressed, and the next takes its place. */
+function Moving() {
+  const [gone, setGone] = useState(0)
+  return ['First', 'Second', 'Third'].slice(gone).map((name) => (
+    <button
+      key={name}
+      ref={(button) => {
+        if (name === 'Second' && gone === 1) button?.focus()
+      }}
+      onClick={() => {
+        pressed(name)
+        setGone(gone + 1)
+      }}
+    >
+      {name}
+    </button>
+  ))
+}
+
+const button = (name: string) => screen.getByRole('button', { name })
+
+/** The second click of a double click, on whatever is there by then. */
+function clickAgain(target: Element, count = 2) {
+  for (const type of ['mousedown', 'mouseup', 'click']) {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: count }))
+  }
+}
+
+it('the second click of a double click does nothing to what has moved under it', async () => {
+  render(<Moving />)
+  await userEvent.click(button('First'))
+  clickAgain(button('Second'))
+  clickAgain(button('Second'), 3)
+  expect(pressed.mock.calls).toEqual([['First']])
+})
+
+it('two separate clicks both count', async () => {
+  render(<Moving />)
+  await userEvent.click(button('First'))
+  await userEvent.click(button('Second'))
+  expect(pressed.mock.calls).toEqual([['First'], ['Second']])
+})
+
+it('a double click on something that stays put counts twice, wherever in it the clicks land', async () => {
+  render(
+    <button onClick={() => pressed('Sort')}>
+      <span>Name</span> <i>up</i>
+    </button>,
+  )
+  await userEvent.click(screen.getByText('Name'))
+  clickAgain(screen.getByText('up'))
+  expect(pressed).toHaveBeenCalledTimes(2)
+})
+
+it.each(['{Enter}', ' '])('the same key pressed twice does nothing to what has the focus by then: "%s"', async (key) => {
+  render(<Moving />)
+  button('First').focus()
+  await userEvent.keyboard(key)
+  expect(button('Second')).toHaveFocus()
+  await userEvent.keyboard(key)
+  expect(pressed.mock.calls).toEqual([['First']])
+})
+
+it('a key held down does nothing to what has the focus by then', async () => {
+  render(<Moving />)
+  button('First').focus()
+  await userEvent.keyboard('{Enter>9/}')
+  expect(pressed.mock.calls).toEqual([['First']])
+})
+
+it('the same key counts again after another key, or a moment later', async () => {
+  render(<Moving />)
+  button('First').focus()
+  await userEvent.keyboard('{Enter}{Shift}{Enter}')
+  expect(pressed.mock.calls).toEqual([['First'], ['Second']])
+  await new Promise((later) => setTimeout(later, 600))
+  button('Third').focus()
+  await userEvent.keyboard('{Enter}')
+  expect(pressed).toHaveBeenLastCalledWith('Third')
+})

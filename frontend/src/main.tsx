@@ -4,8 +4,11 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { queryDefaults } from './api/client'
+import { ignoreStraySecondPresses } from './lib/secondPress'
 import { routes } from './routes'
 import './theme.css'
+
+ignoreStraySecondPresses()
 
 const queryClient = new QueryClient({ defaultOptions: queryDefaults })
 const router = createBrowserRouter(routes)

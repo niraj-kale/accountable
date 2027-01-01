@@ -66,6 +66,18 @@ Nits:
 - [x] **A follow-up opened again in another tab stayed off a dashboard that was already open** until the page was refreshed. It was missing from the overdue count too (DASH-2). It now comes back as soon as the dashboard loads its figures again
 - [x] **A browser test failed now and then.** The one that logs each type of activity could count a timeline before it had loaded. It now waits for the first entry
 
+### Fifth review
+
+Another review of the same branch, also on December 31, 2026. The security pass found nothing. Both are fixed in one place, `frontend/src/lib/secondPress.ts`, with new tests. The second half of a double click, or of Enter or Space pressed twice within half a second, is now ignored everywhere if what's there isn't what was pressed first. Separate clicks still count, and so does double-clicking something that stays put.
+
+Important:
+
+- [x] **Double-clicking a follow-up's checkbox marked the next one done too.** The first click takes the follow-up off the list and the rest move up, so the second click landed on the next one (ACT-5). Only the one that was clicked is marked done now
+
+Nits:
+
+- [x] **Double-clicking a button that closes a form could open another record.** The form was gone by the second click, which landed on the table row underneath. Nothing was lost or saved twice. In the same way, pressing Enter twice in the form for adding a record saved it once, then opened a new, empty form, and pressing Space twice on Cancel opened the form again. The form now closes and nothing else happens
+
 ## Commands
 
 Install Node.js 24 or later and uv first, then run these in the project folder:

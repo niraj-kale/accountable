@@ -91,3 +91,14 @@ export async function typeDate(page: Page, label: string, text: string): Promise
   await page.getByRole('group', { name: label }).getByRole('spinbutton').first().click()
   await page.keyboard.type(text.replaceAll('/', ''))
 }
+
+/** A double click as a person does it, with a gap long enough for the page to change in between. */
+export async function doubleClick(page: Page, target: Locator, gap = 150): Promise<void> {
+  const { x, y } = await middle(target)
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(gap)
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  // Long enough for the second click to have done something
+  await page.waitForTimeout(300)
+}

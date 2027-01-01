@@ -63,6 +63,7 @@ Tests are in `backend/tests/`, with `conftest.py`, `big_data.py` (the 1,000-reco
 | `theme.css` | Every color, font and size as a named token. No other file contains a color code |
 | `api/client.ts`, `api/types.ts`, `api/hooks.ts` | Calling the API, its types, and the hooks every screen uses to load and save |
 | `lib/format.ts`, `lib/money.ts`, `lib/search.ts` | Dates and money on screen, reading typed amounts and expected revenue, matching a search |
+| `lib/secondPress.ts` | Ignoring the second half of a double click, or of a key pressed twice, once the page has changed under it |
 | `components/` | `Shell`, `Button`, `Panel`, `FormDialog`, `ConfirmDelete`, `DataTable`, `EmptyState`, `LoadError`, `labels` (stage, status, late), `fields` (text, money, date) and `RecordPicker` |
 | `features/organizations/`, `features/contacts/`, `features/deals/` | A list page, a record page and a form in each |
 | `features/pipeline/` | `PipelinePage`, `Board` (the only file that imports the drag library), `DealCard`, `board.ts` (moves and totals, no React) and `useBoardMoves.ts` |

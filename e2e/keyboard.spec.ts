@@ -56,6 +56,29 @@ test('add a contact', async ({ page }) => {
   await expect.poll(() => focused(page)).toBe('Add contact')
 })
 
+test('a key pressed twice closes a form without opening it again', async ({ page }) => {
+  await openTable(page, 'Contacts')
+  const pressTwice = async (key: string) => {
+    await page.keyboard.press(key)
+    await page.waitForTimeout(150)
+    await page.keyboard.press(key)
+    await page.waitForTimeout(300)
+  }
+  await tabTo(page, 'Add contact')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Nadia Quill')
+  await pressTwice('Enter')
+  await expect(row(page, 'Nadia Quill')).toHaveCount(1)
+  await expect(dialog(page)).toHaveCount(0)
+
+  await page.waitForTimeout(500)
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  await tabTo(page, 'Cancel')
+  await pressTwice('Space')
+  await expect(dialog(page)).toHaveCount(0)
+})
+
 test('move a card into Won and undo it', async ({ page }) => {
   await page.goto('/pipeline')
   await expect(card(page, 'Negotiation', 'Fleet tracking')).toBeVisible()
