@@ -4,17 +4,18 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Read first
 
-Read `docs/spec.md` before anything else. It describes the whole product as it stands today.
+Read `docs/spec.md` before anything else. It summarizes the whole product as it stands today, and its index lists the area files in `docs/specs/`, which hold the detail. Then read only the area files the current change touches.
 
 ## Changes
 
 Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (what the change is for) and `plan.md` (how to build it). Read only the folder for the current change, named after the current branch. Don't read the other change folders.
 
-When what you build differs from `docs/spec.md`, including a gap the plan accepts or a value the plan picks, update `docs/spec.md` in the same change.
+`docs/spec.md` and the files in `docs/specs/` together are the spec. When what you build differs from it, including a gap the plan accepts or a value the plan picks, update the files the change affects in the same change. Keep the summary and index in `docs/spec.md` true too.
 
 ## Where to find things
 
-- `docs/spec.md`: the product as it stands
+- `docs/spec.md`: summary of the product as it stands, and the index
+- `docs/specs/`: the detail, one file per area
 - `docs/changes/<branch name>/`: the current change's intent and plan
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: coding guidelines to follow when writing code

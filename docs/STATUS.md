@@ -1,6 +1,6 @@
 The MVP is built, following `docs/changes/mvp/plan.md`. The chosen look is the Day sheet mockup, `docs/mockups/mockup-2-day-sheet.html`.
 
-The documents are organized for further changes: `docs/spec.md` describes the whole product as it stands, and each change's intent and plan are in `docs/changes/<branch name>/`. Coding guidelines are in `docs/STANDARDS.md`, and review checks changes against them.
+The documents are organized for further changes: `docs/spec.md` summarizes the whole product as it stands and indexes the area files in `docs/specs/`, and each change's intent and plan are in `docs/changes/<branch name>/`. Coding guidelines are in `docs/STANDARDS.md`, and review checks changes against them.
 
 What works:
 

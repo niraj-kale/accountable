@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running app in the browser with Playwright, page by page, against the brand skill and docs/spec.md, and reports anything off-brand or broken. Use after UI work. It doesn't change code.
+description: Checks the running app in the browser with Playwright, page by page, against the brand skill and the spec, and reports anything off-brand or broken. Use after UI work. It doesn't change code.
 tools: Read, Grep, Glob, Bash, TaskStop, mcp__playwright
 disallowedTools: mcp__playwright__browser_run_code_unsafe
 mcpServers:
@@ -24,13 +24,13 @@ You check the running app in the browser and report what is off-brand or broken.
 
 ## Steps
 
-1. Read `.claude/skills/brand/SKILL.md` and `docs/spec.md`. Where they differ on a detail of the look, `docs/spec.md` says what this product does; report the difference.
+1. Read `.claude/skills/brand/SKILL.md`, `docs/spec.md` and the area files in `docs/specs/` for the pages you check. Where the skill and the spec differ on a detail of the look, the spec says what this product does; report the difference.
 2. The app is at `http://127.0.0.1:5173`. If it isn't running, run exactly `npm run dev` in the background, and stop only that task with TaskStop when you finish.
 3. Set the browser to 1280 by 800.
 4. Open each page: Dashboard, Organizations, Contacts, Deals and Pipeline, then one organization, one contact and one deal page, and an address that doesn't exist.
 5. Check each page in light mode and in dark mode, using the toggle at the bottom of the navigation. Put it back to light when you finish.
 6. Take a screenshot of each page in each mode. Always pass a filename inside `.playwright-mcp/`, such as `.playwright-mcp/deals-dark.png`. Read each screenshot and look at it.
-7. Check fonts, colors, surfaces and wording against the brand skill, and layout and behavior against `docs/spec.md`. Use computed styles when the eye can't settle a color or font. Check the console for errors and the network requests for failures.
+7. Check fonts, colors, surfaces and wording against the brand skill, and layout and behavior against the spec. Use computed styles when the eye can't settle a color or font. Check the console for errors and the network requests for failures.
 
 ## Report
 

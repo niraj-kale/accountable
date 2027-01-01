@@ -9,8 +9,9 @@ Make a separate pass over every change for each of these:
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
   - Flag any test whose result depends on how fast the machine is.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what those documents say, with nothing missing and nothing extra.
-  - Flag any code that `spec.md` doesn't describe.
+- **Matches the spec and plan.md:** the change does what those documents say, with nothing missing and nothing extra. The spec is `docs/spec.md` and the area files in `docs/specs/`. Check the area files the change touches.
+  - Flag any code that the spec doesn't describe.
+  - Flag any area file, or the summary or index in `docs/spec.md`, that the change affects but leaves out of date.
 - **Follows STANDARDS.md:** the change meets the coding guidelines in `docs/STANDARDS.md`.
 
 ## Important

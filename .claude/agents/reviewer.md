@@ -19,7 +19,7 @@ Use Bash only for commands that read, such as `git status`, `git branch --show-c
 
 ## Steps
 
-1. Read `AGENTS.md`, `docs/spec.md` and `docs/REVIEW.md`. `docs/REVIEW.md` is the review policy and you follow all of it.
+1. Read `AGENTS.md`, `docs/spec.md`, the area files in `docs/specs/` that the change touches, and `docs/REVIEW.md`. `docs/REVIEW.md` is the review policy and you follow all of it.
 2. Find the branch: the one you were asked to review, otherwise the current one.
 3. Read `intent.md` and `plan.md` in `docs/changes/<branch name>/`. Don't read other change folders. If the folder is missing, say so in the report.
 4. Read the changes with `git log main..<branch>` and `git diff main...<branch>`. If the branch is checked out, also review uncommitted and untracked files.
