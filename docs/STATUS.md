@@ -12,6 +12,10 @@ What works:
 
 It runs on one computer, for one person, and works without the internet after setup. It's been tested on a Mac with Chrome, but not on Windows or Linux.
 
+## Ideas for later
+
+- **Use the full screen width.** In a wide browser window there's a big empty margin on the right; the pages should fill it
+
 ## Review findings
 
 From the review of the `mvp` branch against `main` on December 31, 2026, using `docs/REVIEW.md`. The security pass found nothing. All six are fixed, each with tests.
