@@ -1,6 +1,6 @@
 # Improve the harness
 
-Run this at Deploy, after the review fixes and before the merge.
+Run this at Deploy, after the review fixes and before the merge. Merge only once CI has passed on the branch's latest commit, and run this again if anything had to be fixed after it.
 
 1. Look at what went wrong on this change: the review's findings, what the person corrected and what the checks caught. Record them in docs/STATUS.md, including any left open and any test that failed and then passed, so that the next round can count them.
 2. For a mistake that has happened twice, counting the earlier ones in docs/STATUS.md, add the correction to AGENTS.md or docs/REVIEW.md, or suggest a change to docs/STANDARDS.md for the person to make. If a tool can catch it, add it to the checks instead.

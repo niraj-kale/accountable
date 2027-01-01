@@ -131,7 +131,11 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 
 Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened, and with that fix it passed on GitHub.
 
-A later run failed the test that starts a second copy of the app. Vite refused the second copy with its own message before it tried the port, so the app didn't say which port was taken. It passed only when the backend failed first. `vite` now runs with `--bypass-lock`, and the test also starts each server on its own. The next run failed the test that presses a key twice: the runner stretched the 150 ms between the presses past half a second. It now tells the page when each press happened, as the double-click tests do.
+A later run failed the test that starts a second copy of the app. Vite refused the second copy with its own message before it tried the port, so the app didn't say which port was taken. It passed only when the backend failed first. `vite` now runs with `--bypass-lock`, and the test also starts each server on its own. The next run failed the test that presses a key twice: the runner stretched the 150 ms between the presses past half a second. It now tells the page when each press happened, as the double-click tests do. The run after that passed, on January 1, 2027.
+
+Tests that depend on how fast the computer is have now failed four times: a timeline counted before it had loaded, double clicks, a key pressed twice, and the speed test below. ESLint now refuses Playwright's `dblclick` in `e2e/`, and the last two tests that used it use `doubleClick`. The rule can't catch a key pressed twice with a timed wait between.
+
+Still open: the speed test that sorts Deals has failed twice on a Mac (102 ms and 107 ms, limit 100) and passed when run again. It allows 300 ms on GitHub.
 
 ## Commands
 
