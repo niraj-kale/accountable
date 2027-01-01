@@ -8,7 +8,8 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000 },
   forbidOnly: !!process.env.CI,
-  reporter: [['list']],
+  // CI also writes an HTML report, uploaded when the run fails.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     channel: 'chrome',
     viewport: { width: 1280, height: 800 },
