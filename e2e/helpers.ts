@@ -113,3 +113,23 @@ export async function doubleClick(page: Page, target: Locator, gap = 150, clicks
   // Long enough for the second click to have done something
   await page.waitForTimeout(300)
 }
+
+const KEYS = {
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+}
+
+/** A key pressed twice as a person does it. Like doubleClick, it tells the page when each press happened. */
+export async function pressTwice(page: Page, name: keyof typeof KEYS, gap = 150): Promise<void> {
+  const chrome = await page.context().newCDPSession(page)
+  const started = Date.now()
+  for (const press of [0, 1]) {
+    if (press > 0) await page.waitForTimeout(gap)
+    const timestamp = (started + press * gap) / 1000
+    await chrome.send('Input.dispatchKeyEvent', { ...KEYS[name], type: 'keyDown', timestamp })
+    await chrome.send('Input.dispatchKeyEvent', { ...KEYS[name], type: 'keyUp', timestamp })
+  }
+  await chrome.detach()
+  // Long enough for the second press to have done something
+  await page.waitForTimeout(300)
+}

@@ -1,7 +1,7 @@
 /** Every test here uses only the keyboard. */
 import type { Page } from '@playwright/test'
 import { expect, test } from './app.ts'
-import { card, cards, dialog, message, openRecord, openTable, panel, question, row } from './helpers.ts'
+import { card, cards, dialog, message, openRecord, openTable, panel, question, row, pressTwice } from './helpers.ts'
 
 /** The name of whatever has the keyboard, after checking that this can be seen. */
 async function focused(page: Page): Promise<string> {
@@ -63,16 +63,10 @@ test('add a contact', async ({ page }) => {
 
 test('a key pressed twice closes a form without opening it again', async ({ page }) => {
   await openTable(page, 'Contacts')
-  const pressTwice = async (key: string) => {
-    await page.keyboard.press(key)
-    await page.waitForTimeout(150)
-    await page.keyboard.press(key)
-    await page.waitForTimeout(300)
-  }
   await tabTo(page, 'Add contact')
   await page.keyboard.press('Enter')
   await page.keyboard.type('Nadia Quill')
-  await pressTwice('Enter')
+  await pressTwice(page, 'Enter')
   await expect(row(page, 'Nadia Quill')).toHaveCount(1)
   await expect(dialog(page)).toHaveCount(0)
 
@@ -80,7 +74,7 @@ test('a key pressed twice closes a form without opening it again', async ({ page
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toBeVisible()
   await tabTo(page, 'Cancel')
-  await pressTwice('Space')
+  await pressTwice(page, 'Space')
   await expect(dialog(page)).toHaveCount(0)
 })
 
