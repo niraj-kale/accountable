@@ -44,6 +44,7 @@ There are four kinds of record:
 - **GEN-9** The app asks before losing what was typed: on closing a form, following a link, using the browser's Back button, or closing or refreshing the tab. In a dialog, any change counts, a half-typed date included. In the form for logging an activity, only a typed description or next step counts.
 - **GEN-10** A page that can't load says why and offers "Try again". An address with nothing there says "Page not found", and a record that has gone says it no longer exists.
 - **GEN-11** "Today" comes from the computer's clock. An app left open picks up a new day within a minute, or when its window is used again, and loads everything afresh.
+- **GEN-12** Every page has a toggle between light and dark mode. Light is the default, whatever the device is set to. The browser remembers the choice, so it's still there after a reload. Each browser keeps its own, `127.0.0.1` and `localhost` count separately, and `npm run seed` and `npm run clear` leave it alone. Charts, dialogs and messages follow the mode.
 
 ### Forms
 
@@ -185,6 +186,7 @@ Both servers listen only on `127.0.0.1`. If a port is taken, startup stops and s
 | Values are whole US dollars, stored as integers | No rounding errors |
 | Dates are stored without a time | No time zone errors, and one less field to fill in |
 | An edit sends only what changed | A change made elsewhere to another field isn't overwritten. A change of stage always sends its probability and close date with it |
+| The light or dark choice is kept in the browser, not the database | No API or database change. A database change would need a way to upgrade an existing database, and there's none |
 | A one-row table marks the database as set up | The app can tell an empty database from a new one. It's written in the same transaction as the sample data or the clearing |
 
 ### Rules the code keeps
@@ -268,9 +270,9 @@ Each change is one transaction, so a move to Won saves the stage, date, probabil
 
 ### The Day sheet
 
-The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It's light mode only, for a laptop or desktop screen.
+The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It has a light and a dark mode (GEN-12), for a laptop or desktop screen. The mockup shows light mode.
 
-- Narrow navigation on the left, with an icon and a label for each section.
+- Narrow navigation on the left, with an icon and a label for each section. The light and dark toggle is at the bottom of it.
 - The dashboard opens with the sentence in large type. Follow-ups are on the left at reading size, with recent activity below them. The figures and charts are on the right.
 - Color stays quiet. On the dashboard and pipeline, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
 - Pipeline cards are small and all the same height, with three lines: name, then organization and probability, then value and close date.
@@ -280,23 +282,23 @@ Where the mockup and this document differ, this document wins. The mockup's reco
 
 ### Color
 
-| Use | Color |
-|---|---|
-| Page, panels | `#F0F4F5`, white. Panels are rounded, with no outline |
-| Pipeline columns, behind the cards | `#E3EAEC` |
-| Text, quieter text | Midnight `#073B4C`, `#4A6B78` |
-| Main button | Sea Green `#06D6A0` with Midnight text. One per screen area |
-| New, and Lead | Sea Green, Midnight text |
-| Qualified, for deals and contacts | Marigold `#FFC145`, Midnight text |
-| Proposal | Coral `#F78C6B`, Midnight text |
-| Negotiation | Cerulean `#118AB2`. With small text: `#0E7497`, white text |
-| Won, and Customer | Midnight, white text |
-| Lost | Sea Mist `#CDD8DB`, Midnight text |
-| Late, overdue, errors, delete | Raspberry `#EF476F`. With small text: `#C2224C`, white text |
-| Links | `#0E7497` |
-| Field outlines | `#708A95` |
+| Use | Light mode | Dark mode |
+|---|---|---|
+| Page, panels and cards | `#F0F4F5`, white. Panels are rounded, with no outline | `#04232E`, black. The same shape |
+| Pipeline columns, behind the cards | `#E3EAEC` | `#0D3644` |
+| Text, quieter text | Midnight `#073B4C`, `#4A6B78` | Sea Mist `#CDD8DB`, `#94AEB7` |
+| Main button | Sea Green `#06D6A0` with Midnight text. One per screen area | The same |
+| New, and Lead | Sea Green, Midnight text | The same |
+| Qualified, for deals and contacts | Marigold `#FFC145`, Midnight text | The same |
+| Proposal | Coral `#F78C6B`, Midnight text | The same |
+| Negotiation | Cerulean `#118AB2`. With small text: `#0E7497`, white text | The same |
+| Won, and Customer | Midnight, white text | Sea Mist, Midnight text |
+| Lost | Sea Mist `#CDD8DB`, Midnight text | `#3E5C68`, Sea Mist text |
+| Late, overdue, errors, delete | Raspberry `#EF476F`. With small text: `#C2224C`, white text | The same. Raspberry text on a dark background is `#FF7A96` |
+| Links | `#0E7497` | `#4FC3E8` |
+| Field outlines | `#708A95` | The same |
 
-A stage has the same color on every screen. Cerulean and Raspberry are darkened behind small text and on buttons, because white on the exact colors has a contrast of 4.0 and 3.6. All the small-text pairs above reach at least 4.5. Charts, icons and large areas use the exact colors.
+In each mode, a stage has the same color on every screen. Cerulean and Raspberry are darkened behind small text and on buttons, because white on the exact colors has a contrast of 4.0 and 3.6. In both modes, all the small-text pairs above reach at least 4.5. Charts, icons and large areas use the exact colors.
 
 ### Type
 
@@ -306,7 +308,7 @@ A stage has the same color on every screen. Cerulean and Raspberry are darkened 
 
 ### Charts
 
-- Charts of won deals use Midnight, the Won color. A Sea Green line would be too faint on white, with a contrast of 1.9. The revenue line has a light fill, and marks this month with a dot and its total.
+- Charts of won deals use the Won color: Midnight, or Sea Mist in dark mode. A Sea Green line would be too faint on white, with a contrast of 1.9. The revenue line has a light fill, and marks this month with a dot and its total.
 - Sea Green, Marigold and Coral are pale against white, and Marigold and Coral look alike. So every stage in a chart has its name and value written beside it, with a gap between neighbors.
 - In each open stage's bar, the part that's expected is in the stronger color.
 - Hovering over a month, or reaching it with the arrow keys, shows exact figures. Grid lines are faint, and no chart has two vertical scales.
@@ -373,4 +375,4 @@ Plain and short, with no exclamation marks. Buttons say what they do: "Add conta
 
 ## Not in the product
 
-Sign-in, user accounts or several users, and a record of who did what. Running anywhere but this computer. Dark mode or phone layouts. AI features. Email, calendar or phone integrations. Currencies other than US dollars. Reports beyond the dashboard. Tags or custom fields. Changing the pipeline stages. Importing or exporting data. A restore command (the steps for putting a copy back are in `docs/STATUS.md`). Finding duplicates, and deleting several records at once.
+Sign-in, user accounts or several users, and a record of who did what. Running anywhere but this computer. Phone layouts. Following the device's own dark mode setting. AI features. Email, calendar or phone integrations. Currencies other than US dollars. Reports beyond the dashboard. Tags or custom fields. Changing the pipeline stages. Importing or exporting data. A restore command (the steps for putting a copy back are in `docs/STATUS.md`). Finding duplicates, and deleting several records at once.

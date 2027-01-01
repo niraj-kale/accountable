@@ -11,6 +11,8 @@ What works:
 
 It runs on one computer, for one person, and works without the internet after setup. It's been tested on a Mac with Chrome, but not on Windows or Linux.
 
+Dark mode (GEN-12) is specified in `docs/spec.md` but not built yet. Its intent is in `docs/changes/dark-mode/`.
+
 ## Review findings
 
 From the review of the `mvp` branch against `main` on December 31, 2026, using `docs/REVIEW.md`. The security pass found nothing. All six are fixed, each with tests.
