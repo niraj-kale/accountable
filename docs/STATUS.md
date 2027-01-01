@@ -125,6 +125,14 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 - **When Claude Code finishes a turn** (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` and sends a failure back to be fixed. It does this once, then lets the turn end without checking again
 - **Before Claude Code uses a tool** (`.claude/hooks/protect-env.mjs`): blocks edits to `.env`, and any shell command that names it, even to read it. A command that reaches the file without naming it, such as through a wildcard or a script, isn't caught
 
+## Subagents
+
+Two project subagents are in `.claude/agents/`, both on Sonnet. Each has been run once: `ui-check` on the Dashboard and Pipeline, `reviewer` on the commit "Deploy: harness improved".
+
+- `reviewer` reviews a branch with `docs/REVIEW.md`. It has no editing tools
+- `ui-check` checks the running app with the Playwright MCP server and saves screenshots in `.playwright-mcp/`
+- Both run `.claude/hooks/read-only.mjs` before a tool call. It allows only listed reading commands (and `npm run dev` for `ui-check`), and stops Playwright saving outside `.playwright-mcp/`. It doesn't stop clicks in the app that change records
+
 ## Improving the harness
 
 `docs/IMPROVE.md` says how to improve the harness after a change. `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge.
