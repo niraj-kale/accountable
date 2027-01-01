@@ -98,12 +98,18 @@ export async function typeDate(page: Page, label: string, text: string): Promise
  */
 export async function doubleClick(page: Page, target: Locator, gap = 150, clicks = 2): Promise<void> {
   const { x, y } = await middle(target)
-  await page.mouse.click(x, y)
-  for (let clickCount = 2; clickCount <= clicks; clickCount++) {
-    await page.waitForTimeout(gap)
-    await page.mouse.down({ clickCount })
-    await page.mouse.up({ clickCount })
+  await page.mouse.move(x, y)
+  const chrome = await page.context().newCDPSession(page)
+  // The page is told when each press happened, because a slow computer would stretch the gap.
+  const started = Date.now()
+  for (let clickCount = 1; clickCount <= clicks; clickCount++) {
+    if (clickCount > 1) await page.waitForTimeout(gap)
+    const timestamp = (started + (clickCount - 1) * gap) / 1000
+    const press = { x, y, button: 'left', clickCount, timestamp } as const
+    await chrome.send('Input.dispatchMouseEvent', { ...press, type: 'mousePressed', buttons: 1 })
+    await chrome.send('Input.dispatchMouseEvent', { ...press, type: 'mouseReleased', buttons: 0 })
   }
+  await chrome.detach()
   // Long enough for the second click to have done something
   await page.waitForTimeout(300)
 }

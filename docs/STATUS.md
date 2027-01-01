@@ -114,7 +114,7 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 
 `.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It scans the whole history for secrets with gitleaks first, then installs Node.js 26 and the latest uv, and runs `npm run check` with the runner's Google Chrome. It uses no secrets. If an end-to-end test fails, the Playwright report can be downloaded from the run.
 
-It hasn't run on GitHub yet. Its steps were tried on a Mac, so the app and its tests are still untried on Linux.
+Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened. That fix passes `npm run check` on a Mac but hasn't run on GitHub yet, and the speed tests have never run there.
 
 ## Commands
 
