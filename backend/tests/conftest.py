@@ -1,3 +1,4 @@
+import socket
 from datetime import date
 from pathlib import Path
 
@@ -24,12 +25,20 @@ def own_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     monkeypatch.setenv("ACCOUNTABLE_DIST", str(tmp_path / "dist"))
     monkeypatch.setenv("ACCOUNTABLE_TODAY", TODAY.isoformat())
+    # Not 8000, which an app that's open holds, and `serve` stops if its port is taken.
+    monkeypatch.setenv("ACCOUNTABLE_API_PORT", str(_free_port()))
     monkeypatch.delenv("RENDER", raising=False)
     monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
     loaded = settings.load()
     if loaded.database_url or loaded.db_path == settings.DEFAULT_DB:
         pytest.exit("The tests must never use the real database.")
     return path
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
 
 
 @pytest.fixture(autouse=True)

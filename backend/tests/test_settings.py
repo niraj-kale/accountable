@@ -42,6 +42,7 @@ def test_the_built_frontend_is_beside_the_backend_unless_said_otherwise(monkeypa
 
 
 def test_render_gives_the_port(monkeypatch):
+    monkeypatch.delenv("ACCOUNTABLE_API_PORT")
     monkeypatch.setenv("PORT", "10000")
     assert settings.load().api_port == 8000
     monkeypatch.setenv("RENDER", "true")

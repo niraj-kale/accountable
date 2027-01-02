@@ -12,9 +12,7 @@ What works:
 
 ## Multi-user (in progress, `multi-user` branch)
 
-Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 is built: a user menu in the top bar with the name and email, the theme and "Sign out". The plan's Close step (ui-check, checks by hand, Render, review, `docs/IMPROVE.md`, merge) is left.
-
-The four important findings from the review of this branch are fixed, each covered by tests: an unencoded `@` in the database password is refused, so no connection error can quote it; a reload while Supabase can't renew the sign-in says so, and no longer shows the sign-in screen; the messages for no reply ask you to check you're online; and no frontend unit test takes a second or more. The review's five nits are open.
+Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 is built: a user menu in the top bar with the name and email, the theme and "Sign out". ui-check, the checks by hand, the review and `docs/IMPROVE.md` from the plan's Close step are done. Render and the merge are left, and the branch hasn't been pushed, so CI hasn't run on it.
 
 The checks by hand below, against Supabase, are done. Nothing has run on Render. ui-check ran on the stand-in: the highlighted row in the user menu and the search list, which was faint, now has an outline. One minor point is open: in dark mode, the unticked follow-up box on a timeline looks disabled. The build warns that the main bundle is 1.25 MB.
 
@@ -127,6 +125,35 @@ From the review of the `dark-mode` branch against `main` on January 1, 2027, usi
 
 One run of `npm run check` during the review failed a speed test: sorting Deals took 102 ms against a limit of 100. It then passed five times out of five. It wasn't compared with `main`.
 
+## Multi-user review
+
+From the review of the `multi-user` branch against `main` on January 2, 2027, using `docs/REVIEW.md`. It didn't run any tests. All four important findings are fixed, and the five nits are open.
+
+Important:
+
+- [x] **Part of the database password could be printed.** With an unencoded `@` in it, the rest was read as the host, which the connection error quoted. Such an address is now refused. A doubled `@` had been typed into the address while setting up
+- [x] **A reload while Supabase couldn't renew the sign-in showed the sign-in screen** (AUTH-3). It now says sign-in can't be reached, and opens once it's renewed
+- [x] **The spec's new words for a failed save were never put in the code.** The messages for no reply now ask you to check you're online
+- [x] **Three unit tests took over a second,** against `intent.md`. They waited in real time, and now move the clock
+
+Nits:
+
+- [ ] Every 400 from Supabase reads as a wrong email or password, including an unconfirmed or banned user
+- [ ] If the backend refuses every new token, signing in brings the sign-in screen straight back with no explanation
+- [ ] The top bar's speed test depends on how fast the computer is, as PERF-1 asks
+- [ ] On Render, a missing `DATABASE_URL` silently uses SQLite on a disk that doesn't last
+- [ ] SQL errors carry their values, so names and emails could reach Render's logs
+
+## What went wrong on multi-user
+
+- ui-check found that the highlighted row in the user menu and the search list was faint. Fixed. The dark follow-up box above is open
+- Backend tests that start the app failed when port 8000 or `ACCOUNTABLE_API_PORT` was in use, on January 1 and 2, and passed once it was free. The tests now pick their own port
+- `npm run check` failed twice on January 2 because another Vitest run held the coverage folder, and passed when run alone. `AGENTS.md` now says one run at a time
+- A search end-to-end test failed because the open results hid the table from it. The test was wrong, and was fixed
+- Words or rules in the spec that the code didn't match have now turned up on three changes (a pipeline card, dark mode's colors, the failed save). `AGENTS.md` now says to change both
+- Waiting in real time in a test has now caused trouble twice (CI's double presses, the slow unit tests). Suggested for `docs/STANDARDS.md`, for the person to add: "In tests, move the clock instead of waiting"
+- The new test of a reload during an outage makes the end-to-end tests about half a minute longer
+
 ## Checks
 
 Added on January 1, 2027, on the `harness` branch: `npm run check`, with Prettier, ESLint, ruff, tsc, ty, gitleaks, a complexity limit of 15, and 80% unit test coverage.
@@ -149,7 +176,7 @@ Fixed while adding the checks: a day that doesn't exist, such as `2/31/2026`, wa
 
 ## Subagents
 
-Two project subagents are in `.claude/agents/`, both on Sonnet. Each has been run once: `ui-check` on the Dashboard and Pipeline, `reviewer` on the commit "Deploy: harness improved".
+Two project subagents are in `.claude/agents/`, both on Sonnet. Both were used on `multi-user`.
 
 - `reviewer` reviews a branch with `docs/REVIEW.md`. It has no editing tools
 - `ui-check` checks the running app with the Playwright MCP server and saves screenshots in `.playwright-mcp/`
@@ -165,7 +192,7 @@ Two project subagents are in `.claude/agents/`, both on Sonnet. Each has been ru
 
 Its first run on GitHub failed two double-click tests: the slower runner stretched the gap between the clicks past what the app counts as a double click. The tests now tell the page when each click happened, and with that fix it passed on GitHub.
 
-A later run failed the test that starts a second copy of the app. Vite refused the second copy with its own message before it tried the port, so the app didn't say which port was taken. It passed only when the backend failed first. `vite` now runs with `--bypass-lock`, and the test also starts each server on its own. The next run failed the test that presses a key twice: the runner stretched the 150 ms between the presses past half a second. It now tells the page when each press happened, as the double-click tests do. The run after that passed, on January 1, 2027.
+A later run failed the test that starts a second copy of the app. Vite refused the second copy with its own message before it tried the port, so the app didn't say which port was taken. It passed only when the backend failed first. `vite` now runs with `--bypass-lock`, and the test also starts each server on its own. The next run failed the test that presses a key twice: the runner stretched the 150 ms between the presses past half a second. It now tells the page when each press happened, as the double-click tests do. The run after that passed, on January 1, 2027. So did the latest run on the fork, on `main`, which was the first without the end-to-end tests (checked January 2).
 
 Tests that depend on how fast the computer is have now failed four times: a timeline counted before it had loaded, double clicks, a key pressed twice, and the speed test below. ESLint now refuses Playwright's `dblclick` in `e2e/`, and the last two tests that used it use `doubleClick`. The rule can't catch a key pressed twice with a timed wait between.
 
