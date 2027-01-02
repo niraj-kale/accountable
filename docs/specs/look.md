@@ -54,6 +54,7 @@ Plain and short, with no exclamation marks. Buttons say what they do: "Add conta
 | No contacts yet | No contacts yet. Add the people you deal with, starting with your next call. |
 | Nothing found | No deals match "harbor". |
 | Saving failed | This change wasn't saved. Check that you're online, then try again. |
+| Loading failed, with no reply | Accountable isn't answering. Check that you're online, then try again. |
 | Leaving with text typed | Leave without saving? What you typed will be lost. |
 | Wrong email or password | That email or password isn't right. |
 | Sign-in can't be reached | Sign-in can't be reached. Check that you're online, then try again. |

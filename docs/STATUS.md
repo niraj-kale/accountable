@@ -14,7 +14,7 @@ What works:
 
 Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 is built: a user menu in the top bar with the name and email, the theme and "Sign out". The plan's Close step (ui-check, checks by hand, Render, review, `docs/IMPROVE.md`, merge) is left.
 
-Three frontend unit tests still take over a second, which `intent.md` rules out: one in `ActivityForm.test.tsx` and two in `secondPress.test.tsx`.
+The four important findings from the review of this branch are fixed, each covered by tests: an unencoded `@` in the database password is refused, so no connection error can quote it; a reload while Supabase can't renew the sign-in says so, and no longer shows the sign-in screen; the messages for no reply ask you to check you're online; and no frontend unit test takes a second or more. The review's five nits are open.
 
 The checks by hand below, against Supabase, are done. Nothing has run on Render. ui-check ran on the stand-in: the highlighted row in the user menu and the search list, which was faint, now has an outline. One minor point is open: in dark mode, the unticked follow-up box on a timeline looks disabled. The build warns that the main bundle is 1.25 MB.
 

@@ -8,15 +8,15 @@ afterEach(() => vi.unstubAllGlobals())
 beforeEach(() => fakeAuth.reset(null))
 
 async function signIn(user: UserEvent, password = PASSWORD) {
-  await user.type(screen.getByLabelText('Email'), SAM.email)
+  await user.type(await screen.findByLabelText('Email'), SAM.email)
   await user.type(screen.getByLabelText('Password'), password)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
-it('shows only the sign-in screen when signed out, and asks the backend for nothing', () => {
+it('shows only the sign-in screen when signed out, and asks the backend for nothing', async () => {
   const backend = fakeBackend()
   showApp('/contacts')
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   expect(backend.sent).toEqual([])
 })

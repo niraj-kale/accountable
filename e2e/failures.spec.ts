@@ -15,7 +15,7 @@ import {
   search,
 } from './helpers.ts'
 
-const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
+const NOT_SAVED = "This change wasn't saved. Check that you're online, then try again."
 
 test.describe('when Accountable has stopped', () => {
   test.use({ expectedErrors: /status of 50\d|Failed to fetch|ERR_/ })

@@ -107,6 +107,31 @@ test.describe('signed out', () => {
   })
 })
 
+test.describe('a reload while Supabase cannot renew the sign-in', () => {
+  test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|AuthRetryableFetchError|Failed to fetch/ })
+
+  test('says sign-in cannot be reached, and stays signed in', async ({ page, app }) => {
+    test.slow()
+    await page.goto('/contacts')
+    await expect(page.getByRole('navigation')).toBeVisible()
+    await app.standIn.stop()
+    try {
+      await page.evaluate(() => {
+        const session = JSON.parse(localStorage.getItem('accountable-auth')!)
+        localStorage.setItem('accountable-auth', JSON.stringify({ ...session, expires_at: 1 }))
+      })
+      await page.reload()
+      // Supabase's library tries for about half a minute before it gives up.
+      await expect(page.getByRole('alert')).toHaveText(UNREACHABLE, { timeout: 45_000 })
+      await expect(signInButton(page)).toHaveCount(0)
+    } finally {
+      await app.standIn.start()
+    }
+    await page.reload()
+    await expect(page.getByRole('navigation')).toBeVisible()
+  })
+})
+
 test.describe('a sign-in that ends while a form is open', () => {
   test.use({ expectedErrors: /status of 40[01]/ })
 

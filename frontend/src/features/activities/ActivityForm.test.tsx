@@ -28,7 +28,10 @@ beforeEach(() => {
     }),
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 let startNextDay: (today: string) => void
 
@@ -162,9 +165,13 @@ it('the second half of a double click does nothing once the first has saved', as
 
 it('quick clicks do nothing more once the first has saved, however many there are', async () => {
   const { user } = show()
+  // The clock the presses are timed by is moved on, without waiting.
+  let skipped = 0
+  const now = performance.now.bind(performance)
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + skipped)
   const clickAfter = async (wait: number) => {
-    await act(() => new Promise((done) => setTimeout(done, wait)))
-    await user.click(screen.getByRole('button', { name: 'Log call' }))
+    skipped += wait
+    await user.click(await screen.findByRole('button', { name: 'Log call' }))
   }
   await user.type(what(), 'Agreed the new price')
   for (const wait of [0, 250, 250, 250, 250]) await clickAfter(wait)

@@ -44,8 +44,7 @@ class Database:
         else:
             self.path = None
             self.url = _postgres_url(location)
-            host = (self.url.host or "").rpartition("@")[2]
-            self.name = f"the Postgres database {self.url.database} on {host}"
+            self.name = f"the Postgres database {self.url.database} on {self.url.host}"
             self._engine = create_engine(self.url, pool_pre_ping=True, connect_args={"connect_timeout": WAIT})
 
     def secure(self, conn: Connection) -> None:
@@ -91,6 +90,9 @@ def _postgres_url(address: str) -> URL:
     except (ArgumentError, ValueError):
         raise unreadable from None
     if url.drivername not in ("postgresql", "postgres", "postgresql+psycopg") or not url.database:
+        raise unreadable
+    # An unencoded @ in the password puts the rest of it in the host, which connection errors quote.
+    if "@" in (url.host or ""):
         raise unreadable
     return url.set(drivername="postgresql+psycopg")
 

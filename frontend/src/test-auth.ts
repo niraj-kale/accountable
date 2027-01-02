@@ -21,7 +21,7 @@ const listeners = new Set<Listener>()
 let session: FakeSession | null = null
 let tokens = 0
 /** What sign-in and renewal fail with, when Supabase is meant to be out of reach. */
-let outage: { status: number } | null = null
+let outage: { name: string; status: number } | null = null
 
 const newSession = (user: FakeUser): FakeSession => ({ access_token: `token-${(tokens += 1)}`, user })
 
@@ -32,11 +32,12 @@ function become(event: string, next: FakeSession | null) {
 
 export const fakeAuth = {
   async getSession() {
-    return outage ? { data: { session: null }, error: outage } : { data: { session }, error: null }
+    return outage && session ? { data: { session: null }, error: outage } : { data: { session }, error: null }
   },
   onAuthStateChange(listener: Listener) {
     listeners.add(listener)
-    listener('INITIAL_SESSION', session)
+    // Like Supabase, which gives none when it can't renew the stored one.
+    listener('INITIAL_SESSION', outage ? null : session)
     return { data: { subscription: { unsubscribe: () => void listeners.delete(listener) } } }
   },
   async signInWithPassword({ email, password }: { email: string; password: string }) {
@@ -56,7 +57,12 @@ export const fakeAuth = {
   /** The sign-in stops being valid, without anyone asking. */
   end: () => become('SIGNED_OUT', null),
   renew: () => become('TOKEN_REFRESHED', newSession(session!.user)),
-  loseSupabase: () => void (outage = { status: 0 }),
+  loseSupabase: () => void (outage = { name: 'AuthRetryableFetchError', status: 0 }),
+  /** Supabase is back, and renews the stored sign-in. */
+  findSupabase: () => {
+    outage = null
+    become('TOKEN_REFRESHED', newSession(session!.user))
+  },
   token: () => session?.access_token,
   reset(signedIn: FakeUser | null = SAM) {
     outage = null

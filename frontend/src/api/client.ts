@@ -2,8 +2,8 @@ import { accessToken, reportRefused, SIGN_IN_UNREACHABLE } from '../auth/supabas
 
 export type FieldMessages = Record<string, string>
 
-const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
-const NOT_ANSWERING = "Accountable isn't answering. Check that it's still running, then try again."
+const NOT_SAVED = "This change wasn't saved. Check that you're online, then try again."
+const NOT_ANSWERING = "Accountable isn't answering. Check that you're online, then try again."
 
 /** A failed request, with a message fit to show. A status of 0 means the backend never replied. */
 export class ApiError extends Error {

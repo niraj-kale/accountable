@@ -18,6 +18,18 @@ export function SignInScreen() {
   )
 }
 
+/** Someone is signed in, but Supabase can't be reached to renew it. The app opens by itself once it can. */
+export function UnreachableScreen() {
+  return (
+    <main className="grid min-h-screen place-items-center p-6">
+      <title>Accountable</title>
+      <p role="alert" className="font-medium text-alert">
+        {SIGN_IN_UNREACHABLE}
+      </p>
+    </main>
+  )
+}
+
 /** The sign-in screen over the app, which stays as it was underneath. It's modal, so it's above any open dialog. */
 export function SignInCover() {
   return (

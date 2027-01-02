@@ -332,6 +332,12 @@ def test_no_message_holds_the_password(address, monkeypatch, capsys):
         assert PASSWORD not in str(error)
 
 
+def test_an_unencoded_at_in_the_password_is_refused():
+    # Read as part of the host, it would be quoted by the connection error.
+    with pytest.raises(store.StoreError, match="Percent-encode"):
+        Database(f"postgresql://me:pa@{PASSWORD}@pooler.example.com/postgres")
+
+
 def test_row_level_security_is_asked_for_on_every_table():
     asked = [str(statement.compile(dialect=postgresql.dialect())) for statement in row_security_statements()]
     assert sorted(asked) == sorted(f"ALTER TABLE {name} ENABLE ROW LEVEL SECURITY" for name in metadata.tables)

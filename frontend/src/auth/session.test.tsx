@@ -87,6 +87,29 @@ it("isn't ended by Supabase being out of reach when the token needs renewing", a
   expect(cover()).not.toBeInTheDocument()
 })
 
+it("stays signed in when reloaded while Supabase can't renew the sign-in", async () => {
+  fakeAuth.loseSupabase()
+  fakeBackend({
+    'GET /contacts/1': { ...aContact(), deals: [] },
+    'GET /contacts/1/timeline': [],
+    'GET /organizations': [],
+  })
+  showApp('/contacts/1')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Sign-in can't be reached")
+  expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
+
+  act(() => fakeAuth.findSupabase())
+  expect(await screen.findByRole('region', { name: 'Timeline' })).toBeInTheDocument()
+})
+
+it('shows the sign-in screen if the stored sign-in turns out to be over', async () => {
+  fakeAuth.loseSupabase()
+  showApp('/contacts/1')
+  await screen.findByRole('alert')
+  act(() => fakeAuth.end())
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+})
+
 it("ignores a refusal of a token that's no longer in use", async () => {
   await openContact()
   let answer!: (reply: Response) => void

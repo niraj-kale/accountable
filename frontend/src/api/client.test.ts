@@ -2,8 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, queryDefaults, request } from './client'
 
-const NOT_SAVED = "This change wasn't saved. Check that Accountable is still running, then try again."
-const NOT_ANSWERING = "Accountable isn't answering. Check that it's still running, then try again."
+const NOT_SAVED = "This change wasn't saved. Check that you're online, then try again."
+const NOT_ANSWERING = "Accountable isn't answering. Check that you're online, then try again."
 
 function reply(body: string, status: number, type = 'application/json') {
   vi.stubGlobal(

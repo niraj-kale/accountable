@@ -38,10 +38,14 @@ function nameOf(details: User['user_metadata']): string | null {
 
 const personOf = (user: User): Person => ({ id: user.id, email: user.email ?? '', name: nameOf(user.user_metadata) })
 
-/** No person means signed out. A person with no token means their sign-in ended while the app was open. */
+/**
+ * No person means signed out, unless `unreachable`: a stored sign-in couldn't be renewed, so who it is isn't known yet.
+ * A person with no token means their sign-in ended while the app was open.
+ */
 interface SignIn {
   person: Person | null
   token: string | null
+  unreachable?: boolean
 }
 
 /**
@@ -62,7 +66,7 @@ export function useSignIn() {
       queryClient.clear()
       toast.dismiss()
     }
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
         const person = personOf(session.user)
         if (loadedFor.current !== null && loadedFor.current !== person.id) drop()
@@ -72,6 +76,14 @@ export function useSignIn() {
         drop()
         loadedFor.current = null
         setSignIn({ person: null, token: null })
+      } else if (event === 'INITIAL_SESSION') {
+        // Supabase gives no session when it can't renew the stored one, which it keeps. Asking again says why.
+        // Not awaited, because Supabase is still waiting for this listener.
+        void supabase.auth.getSession().then(({ error }) => {
+          const unreachable = error?.name === 'AuthRetryableFetchError'
+          // Anything heard in the meantime is newer than this answer.
+          setSignIn((before) => before ?? { person: null, token: null, unreachable })
+        })
       } else {
         setSignIn((before) => ({ person: before?.person ?? null, token: null }))
       }
@@ -97,5 +109,5 @@ export function useSignIn() {
     }
   }
 
-  return signIn && { person: signIn.person, ended, signOut }
+  return signIn && { person: signIn.person, unreachable: signIn.unreachable, ended, signOut }
 }
