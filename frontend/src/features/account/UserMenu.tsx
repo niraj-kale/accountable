@@ -12,7 +12,9 @@ const THEMES = [
   { theme: 'system', name: 'System', Icon: Monitor },
 ] as const
 
-const ITEM = 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 outline-none'
+/** The highlighted row is outlined inside, because a faint fill alone can't be seen. */
+const ITEM =
+  'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 outline-none data-focused:bg-float-hover data-focused:outline-2 data-focused:-outline-offset-2 data-focused:outline-ink data-focused:outline-solid'
 
 /** Behind the initials of whoever is signed in: who they are, the theme, and signing out. */
 export function UserMenu() {
@@ -61,7 +63,7 @@ export function UserMenu() {
                   key={theme}
                   id={theme}
                   textValue={name}
-                  className={`${ITEM} data-focused:bg-float-hover data-selected:bg-ink data-selected:text-on-ink data-focus-visible:outline-2 data-focus-visible:outline-ink`}
+                  className={`${ITEM} data-selected:bg-ink data-selected:text-on-ink data-selected:data-focused:outline-on-ink data-selected:data-focused:-outline-offset-4`}
                 >
                   {({ isSelected }) => (
                     <>
@@ -74,7 +76,7 @@ export function UserMenu() {
               ))}
             </MenuSection>
             <Separator className="my-1.5 h-px bg-mist" />
-            <MenuItem onAction={askOrSignOut} className={`${ITEM} data-focused:bg-float-hover`}>
+            <MenuItem onAction={askOrSignOut} className={ITEM}>
               <LogOut size={16} aria-hidden />
               Sign out
             </MenuItem>

@@ -16,7 +16,7 @@ Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Aut
 
 Three frontend unit tests still take over a second, which `intent.md` rules out: one in `ActivityForm.test.tsx` and two in `secondPress.test.tsx`.
 
-Against Supabase, `npm run dev` and `npm start` have both signed in, and the sample data loaded. The other checks by hand below aren't confirmed. Nothing has run on Render, and no person has checked the look of the sign-in screen, the top bar or the user menu. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
+The checks by hand below, against Supabase, are done. Nothing has run on Render. ui-check ran on the stand-in: the highlighted row in the user menu and the search list, which was faint, now has an outline. One minor point is open: in dark mode, the unticked follow-up box on a timeline looks disabled. The build warns that the main bundle is 1.25 MB.
 
 It's been tested on a Mac with Chrome, but not on Windows or Linux.
 

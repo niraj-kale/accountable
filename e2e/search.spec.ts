@@ -1,6 +1,7 @@
 /** The search box in the top bar. */
 import type { Page } from '@playwright/test'
 import { expect, test } from './app.ts'
+import { expectOutlined } from './highlight.ts'
 import { openTable, rows, search } from './helpers.ts'
 
 const topSearch = (page: Page) => page.getByRole('combobox', { name: 'Search organizations, contacts and deals' })
@@ -48,6 +49,20 @@ test('Escape closes the list, and a search that matches nothing says so', async 
   await topSearch(page).fill('zzz')
   await expect(page.getByText('Nothing matches "zzz".')).toBeVisible()
 })
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`the result the keyboard is on is outlined, in ${mode}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: mode })
+    await page.goto('/')
+    await topSearch(page).pressSequentially('an')
+    await expect(found(page, 'Deals').first()).toBeVisible()
+    const options = results(page).getByRole('option')
+    for (const place of [0, 1]) {
+      await page.keyboard.press('ArrowDown')
+      await expectOutlined(options, options.nth(place))
+    }
+  })
+}
 
 test("a table's own search still looks in its other columns, and the top bar leaves it alone", async ({ page }) => {
   await openTable(page, 'Contacts')

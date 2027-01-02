@@ -30,6 +30,8 @@ Where the mockup and this document differ, this document wins. The mockup's reco
 | Messages, chart tooltips, the initials button, and the chosen filter, type, date or theme | Midnight, white text | Sea Mist, Midnight text |
 | Calendars and pick lists | White | `#0D3644`, to stand out from a black panel or dialog |
 
+In the user menu and the search list, the highlighted row has a 2px outline inside it: in the text color, or in the chosen row's text color on the chosen theme.
+
 In each mode, a stage has the same color on every screen. Cerulean and Raspberry are darkened behind small text and on buttons, because white on the exact colors has a contrast of 4.0 and 3.6. In both modes, all the small-text pairs above reach at least 4.5. Charts, icons and large areas use the exact colors.
 
 ## Type

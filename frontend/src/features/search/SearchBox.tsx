@@ -82,6 +82,9 @@ export function SearchBox() {
 }
 
 const ROW = 'flex items-baseline gap-2 rounded-lg px-2.5 py-1.5 outline-none'
+// Drawn inside, so the list doesn't clip it. The fill alone is too faint to show what Enter opens.
+const HIGHLIGHT =
+  'cursor-pointer data-focused:bg-float-hover data-focused:outline-solid data-focused:outline-2 data-focused:-outline-offset-2 data-focused:outline-ink'
 
 function ResultGroup({ kind, title, group }: { kind: string; title: string; group: FoundGroup }) {
   return (
@@ -106,7 +109,7 @@ function ResultGroup({ kind, title, group }: { kind: string; title: string; grou
 
 function Result({ address, found }: { address: string; found: Found }) {
   return (
-    <ListBoxItem id={address} textValue={found.name} className={`${ROW} cursor-pointer data-focused:bg-float-hover`}>
+    <ListBoxItem id={address} textValue={found.name} className={`${ROW} ${HIGHLIGHT}`}>
       <span className="truncate">{found.name}</span>
       {found.detail && <span className="ml-auto truncate text-small text-quiet">{found.detail}</span>}
     </ListBoxItem>

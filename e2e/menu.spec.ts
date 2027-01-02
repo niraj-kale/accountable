@@ -1,6 +1,7 @@
 /** The menu under the person's initials: who is signed in, and signing out. */
 import type { Page } from '@playwright/test'
 import { expect, test } from './app.ts'
+import { expectOutlined } from './highlight.ts'
 import { initials, openRecord, question, rows, signOut, themeChoice, userMenu } from './helpers.ts'
 import { JO, SAM } from './supabase-stand-in.ts'
 
@@ -51,6 +52,24 @@ test('works with the keyboard alone, and gives it back to the button', async ({ 
   await page.keyboard.press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`the row the keyboard is on is outlined, the chosen one too, in ${mode}`, async ({ page }) => {
+    // System is chosen, and follows this
+    await page.emulateMedia({ colorScheme: mode })
+    await page.goto('/')
+    await initials(page).focus()
+    await page.keyboard.press('Enter')
+    const rows = userMenu(page).locator('[role^="menuitem"]')
+    await expect(rows).toHaveCount(4)
+    // Down through every row: Light, Dark, System, which is chosen, and Sign out
+    await page.keyboard.press('Home')
+    for (const name of ['Light', 'Dark', 'System', 'Sign out']) {
+      await expectOutlined(rows, rows.filter({ hasText: name }))
+      await page.keyboard.press('ArrowDown')
+    }
+  })
+}
 
 test('signing out affects this browser only', async ({ page, app, browser }) => {
   const context = await browser.newContext({ baseURL: app.url, storageState: app.signedInState(SAM) })
