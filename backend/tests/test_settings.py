@@ -1,4 +1,5 @@
 import pytest
+import uvicorn
 
 from accountable import settings
 from accountable.__main__ import main
@@ -48,6 +49,16 @@ def test_render_gives_the_port(monkeypatch):
     monkeypatch.setenv("RENDER", "true")
     assert settings.load().on_render
     assert settings.load().api_port == 10000
+
+
+def test_on_render_serve_stops_without_a_database_address(monkeypatch, capsys, own_database):
+    # Render's disk doesn't last, so records saved to SQLite there would be lost.
+    monkeypatch.setenv("RENDER", "true")
+    # If it does start, it must not stay running.
+    monkeypatch.setattr(uvicorn.Server, "run", lambda _server: None)
+    assert main(["serve"]) == 1
+    assert "DATABASE_URL" in capsys.readouterr().err
+    assert not own_database.exists()
 
 
 @pytest.mark.parametrize("missing", ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"])

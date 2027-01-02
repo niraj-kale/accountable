@@ -45,7 +45,9 @@ class Database:
             self.path = None
             self.url = _postgres_url(location)
             self.name = f"the Postgres database {self.url.database} on {self.url.host}"
-            self._engine = create_engine(self.url, pool_pre_ping=True, connect_args={"connect_timeout": WAIT})
+            self._engine = create_engine(
+                self.url, pool_pre_ping=True, hide_parameters=True, connect_args={"connect_timeout": WAIT}
+            )
 
     def secure(self, conn: Connection) -> None:
         """Stops Supabase's Data API from reaching the tables. SQLite has nothing like it."""
@@ -70,7 +72,7 @@ class Database:
 
 def _sqlite_engine(url: URL) -> Engine:
     # Without autocommit=False, Python's sqlite3 saves new tables even when the rest fails.
-    engine = create_engine(url, connect_args={"autocommit": False, "timeout": WAIT})
+    engine = create_engine(url, hide_parameters=True, connect_args={"autocommit": False, "timeout": WAIT})
 
     @event.listens_for(engine, "connect")
     def enforce_links(connection: sqlite3.Connection, _record: object) -> None:

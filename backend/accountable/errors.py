@@ -1,15 +1,18 @@
 """Turns every failure into {message, fields}, in plain words."""
 
 import logging
+import traceback
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 log = logging.getLogger("accountable")
 
 CHECK_FIELDS = "Check the highlighted fields."
+UNEXPECTED = "Something went wrong, and nothing was changed. Try again."
 
 
 class StoreError(Exception):
@@ -56,14 +59,28 @@ def add_error_handlers(app: FastAPI) -> None:
         missing = error.status_code == 404
         return _reply(error.status_code, "This doesn't exist." if missing else "Accountable can't do that.")
 
+    # A handler of its own, because what reaches the one below is also logged in full by the server.
+    @app.exception_handler(SQLAlchemyError)
+    def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
+        log.error("Database error: %s", _without_values(error))
+        return _reply(500, UNEXPECTED)
+
     @app.exception_handler(Exception)
     def unexpected(_request: Request, error: Exception) -> JSONResponse:
         log.error("Unexpected error", exc_info=error)
-        return _reply(500, "Something went wrong, and nothing was changed. Try again.")
+        return _reply(500, UNEXPECTED)
 
 
 def _reply(status: int, message: str, fields: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse({"message": message, "fields": fields or {}}, status)
+
+
+def _without_values(error: SQLAlchemyError) -> str:
+    """What failed and where. The database's own message is left out, because it can quote a record."""
+    cause = getattr(error, "orig", None)
+    code = getattr(cause, "sqlstate", None) or getattr(cause, "sqlite_errorname", None)
+    what = " ".join(str(part) for part in (type(error).__name__, type(cause).__name__, code) if part)
+    return f"{what}\n{''.join(traceback.format_tb(error.__traceback__))}"
 
 
 def _in_plain_words(item: dict) -> str:

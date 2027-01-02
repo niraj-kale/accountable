@@ -79,6 +79,9 @@ def _confirmed(db: Database, command: str) -> bool:
 
 
 def _missing_setting(config: settings.Settings) -> str | None:
+    # Without it the records would go to a SQLite file, which Render's disk doesn't keep.
+    if config.on_render and not config.database_url:
+        return "DATABASE_URL"
     if not config.supabase_url:
         return "SUPABASE_URL"
     return None if config.publishable_key else "SUPABASE_PUBLISHABLE_KEY"

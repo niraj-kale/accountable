@@ -127,7 +127,7 @@ One run of `npm run check` during the review failed a speed test: sorting Deals 
 
 ## Multi-user review
 
-From the review of the `multi-user` branch against `main` on January 2, 2027, using `docs/REVIEW.md`. It didn't run any tests. All four important findings are fixed, and the five nits are open.
+From the review of the `multi-user` branch against `main` on January 2, 2027, using `docs/REVIEW.md`. It didn't run any tests. All four important findings are fixed, and three of the five nits are open. An independent review the same day (`docs/INDEPENDENT_REVIEW.md`) rated two of the nits important, and both are now fixed.
 
 Important:
 
@@ -141,8 +141,8 @@ Nits:
 - [ ] Every 400 from Supabase reads as a wrong email or password, including an unconfirmed or banned user
 - [ ] If the backend refuses every new token, signing in brings the sign-in screen straight back with no explanation
 - [ ] The top bar's speed test depends on how fast the computer is, as PERF-1 asks
-- [ ] On Render, a missing `DATABASE_URL` silently uses SQLite on a disk that doesn't last
-- [ ] SQL errors carry their values, so names and emails could reach Render's logs
+- [x] On Render, a missing `DATABASE_URL` silently used SQLite on a disk that doesn't last. The app now stops and names it
+- [x] SQL errors carried their values, so names and emails could reach Render's logs. They're now logged without them
 
 ## What went wrong on multi-user
 
@@ -153,6 +153,8 @@ Nits:
 - Words or rules in the spec that the code didn't match have now turned up on three changes (a pipeline card, dark mode's colors, the failed save). `AGENTS.md` now says to change both
 - Waiting in real time in a test has now caused trouble twice (CI's double presses, the slow unit tests). Suggested for `docs/STANDARDS.md`, for the person to add: "In tests, move the clock instead of waiting"
 - The new test of a reload during an outage makes the end-to-end tests about half a minute longer
+
+Found on January 2 after the independent review's fixes: two end-to-end tests (who added each record, and two contacts with the same name) failed, and passed when run again. If the contacts hadn't loaded when a name was put in the Main contact box in one go, as a paste does, the list stayed closed. Fixed, with a test
 
 ## Checks
 

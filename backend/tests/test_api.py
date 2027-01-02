@@ -4,6 +4,8 @@ import sqlite3
 import pytest
 from fastapi import Response
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from accountable import pipeline, rules
 from accountable.main import create_app
@@ -53,6 +55,34 @@ def test_an_unexpected_failure_gives_a_plain_message(db, monkeypatch):
     assert reply.status_code == 500
     assert reply.json()["fields"] == {}
     assert "secret detail" not in reply.text
+
+
+# Not written where they're raised, because the log shows that line of the code.
+ROW = {"name": "Maria Lopez"}
+QUOTED = "Key (email)=(maria@customer.example) already exists."
+
+
+def test_a_database_error_is_logged_without_anything_that_was_sent(db, monkeypatch, caplog):
+    def fail():
+        # Postgres quotes the row in its own message, as well as SQLAlchemy listing the parameters.
+        raise IntegrityError("INSERT INTO contacts (name) VALUES (?)", ROW, Exception(QUOTED))
+
+    # Not raised on to the server, which would log the whole of it.
+    with TestClient(create_app(), base_url="http://127.0.0.1", headers=bearer()) as client:
+        monkeypatch.setattr(rules, "today", fail)
+        reply = client.get("/api/meta")
+    assert reply.status_code == 500
+    assert "nothing was changed" in reply.json()["message"]
+    assert "IntegrityError" in caplog.text
+    assert "test_api.py" in caplog.text
+    assert "maria@customer.example" not in caplog.text
+    assert "Maria Lopez" not in caplog.text
+
+
+def test_a_database_error_never_lists_its_parameters(db):
+    with pytest.raises(OperationalError) as error, db.read() as conn:
+        conn.execute(text("SELECT * FROM missing WHERE name = :name"), {"name": "Maria Lopez"})
+    assert "Maria Lopez" not in str(error.value)
 
 
 def test_a_change_is_in_the_database_before_its_reply_arrives(client, db, monkeypatch):

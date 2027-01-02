@@ -88,6 +88,9 @@ export function RecordPicker({ name, label, choices, onPicked, className }: Prop
   return (
     <ComboBox
       allowsCustomValue
+      // The list decides whether to open before it has built its options. So with nothing to list
+      // until now, a pasted name would leave it closed.
+      allowsEmptyCollection={typed !== ''}
       menuTrigger="input"
       items={options}
       defaultFilter={() => true}

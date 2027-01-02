@@ -159,3 +159,13 @@ it('choosing a main contact fills in an empty organization with theirs', async (
   await user.click(await screen.findByRole('option', { name: /Maria Lopez/ }))
   expect(box()).toHaveValue('Harbor Foods')
 })
+
+// As when the records haven't loaded yet, which leaves nothing to list until something is typed.
+it('opens the list for a name pasted in when there was nothing to list before', async () => {
+  fakeBackend({ 'GET /contacts': [], 'GET /organizations': [] })
+  const { user } = showApp('/contacts')
+  await user.click(await screen.findByRole('button', { name: 'Add contact' }))
+  await user.click(await screen.findByRole('combobox', { name: 'Organization' }))
+  await user.paste('Nova Labs')
+  expect(options()).toEqual(['Add "Nova Labs"'])
+})

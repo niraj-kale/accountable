@@ -303,6 +303,7 @@ def test_the_address_gets_the_psycopg_driver(scheme):
     assert db.url.drivername == "postgresql+psycopg"
     assert db.url.password == PASSWORD
     assert db.path is None
+    assert db._engine.hide_parameters
     assert "pooler.example.com" in db.name
     assert PASSWORD not in db.name
     db.close()

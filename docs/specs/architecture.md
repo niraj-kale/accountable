@@ -112,7 +112,7 @@ All under `/api`, in JSON, and all need a signed-in person's token.
 | `GET /dashboard` | Every dashboard figure in one reply |
 | `GET /search?q=` | The matching organizations, contacts and deals, for the top bar |
 
-Each change is one transaction, so a move to Won saves the stage, date, probability, place, timeline entry and contact status together or not at all. Errors are `{message, fields}`, with a plain message for each field shown beside it: 401 for no valid token, 422 for invalid input, 404 for a missing record, 409 when something changed first, and 500 for anything unexpected.
+Each change is one transaction, so a move to Won saves the stage, date, probability, place, timeline entry and contact status together or not at all. Errors are `{message, fields}`, with a plain message for each field shown beside it: 401 for no valid token, 422 for invalid input, 404 for a missing record, 409 when something changed first, and 500 for anything unexpected. A database error is logged by its kind and where it happened, never with its message or parameters, which can quote a record.
 
 ## Testing
 
