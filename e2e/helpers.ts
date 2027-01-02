@@ -76,6 +76,25 @@ export async function openRecord(page: Page, section: Section, name: string): Pr
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
 }
 
+/** The button with the signed-in person's initials, at the right of the top bar. */
+export const initials = (page: Page) => page.getByRole('banner').locator('button[aria-haspopup]')
+export const userMenu = (page: Page) => page.getByRole('menu')
+export type Theme = 'Light' | 'Dark' | 'System'
+export const themeChoice = (page: Page, theme: Theme) => userMenu(page).getByRole('menuitemradio', { name: theme })
+
+export async function chooseTheme(page: Page, theme: Theme): Promise<void> {
+  await initials(page).click()
+  await themeChoice(page, theme).click()
+  // The list may stay open after a choice
+  await page.keyboard.press('Escape')
+  await expect(userMenu(page)).toHaveCount(0)
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await initials(page).click()
+  await userMenu(page).getByRole('menuitem', { name: 'Sign out' }).click()
+}
+
 /** The open form, or the question on top of it. */
 export const dialog = (page: Page) => page.getByRole('dialog')
 export const question = (page: Page) => page.getByRole('alertdialog')

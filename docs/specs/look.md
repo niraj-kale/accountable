@@ -5,7 +5,7 @@
 The look follows `docs/mockups/mockup-2-day-sheet.html`, with its two screenshots beside it. It was chosen because it shows the most information at once: follow-ups, the main figures and the charts sit side by side, and a pipeline column fits about 8 cards on a laptop screen. It has a light and a dark mode (GEN-12), for a laptop or desktop screen. The mockup shows light mode, and has no top bar.
 
 - Narrow navigation on the left, with an icon and a label for each section. The logo keeps its Midnight square in both modes.
-- A top bar above each page, with the search box and, at the right, a round button with the person's initials. It has no line under it, and it scrolls away with the page. The theme choice is in its menu, as Light, Dark and System, with the chosen one marked.
+- A top bar above each page, with the search box and, at the right, a round button with the person's initials. It has no line under it, and it scrolls away with the page. The theme choice is in its menu, under "Theme", as Light, Dark and System, with the chosen one marked by a check.
 - Color stays quiet. On the dashboard and pipeline, stage colors appear only in the charts and as a small square beside each column's name. Tables and record pages use small colored labels for stage and status.
 
 Where the mockup and this document differ, this document wins. The mockup's records are invented, and its buttons and dragging don't work. The other two mockups, Flow and Blocks, were not chosen.

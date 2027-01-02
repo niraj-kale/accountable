@@ -77,3 +77,57 @@ it('closes the list of results when the sign-in ends', async () => {
   act(() => fakeAuth.end())
   expect(screen.queryByRole('listbox', { hidden: true })).not.toBeInTheDocument()
 })
+
+const accountButton = () => screen.getByRole('button', { name: 'Your account' })
+
+async function chooseFromMenu(user: UserEvent, role: 'menuitem' | 'menuitemradio', name: string) {
+  await user.click(accountButton())
+  await user.click(screen.getByRole(role, { name }))
+}
+
+it.each(['/organizations', '/contacts', '/deals', '/pipeline', '/nowhere'])('has the user menu on %s', (address) => {
+  backend()
+  showApp(address)
+  expect(accountButton()).toHaveTextContent('SR')
+})
+
+it('has the user menu on a page that can’t load', async () => {
+  backend({ 'GET /meta': failure(500, 'Something went wrong in Accountable.') })
+  showApp('/contacts')
+  await screen.findByRole('alert')
+  expect(accountButton()).toBeInTheDocument()
+})
+
+it('keeps the chosen theme from page to page', async () => {
+  backend()
+  const { user, router } = showApp('/contacts')
+  await chooseFromMenu(user, 'menuitemradio', 'Dark')
+  await act(() => router.navigate('/organizations'))
+  await user.click(accountButton())
+  expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked()
+  expect(document.documentElement.dataset.theme).toBe('dark')
+})
+
+it('asks before signing out with something typed on the page', async () => {
+  backend()
+  const { user } = showApp('/contacts/1')
+  await user.type(await screen.findByRole('textbox', { name: /What happened/ }), 'Half a note')
+  await chooseFromMenu(user, 'menuitem', 'Sign out')
+  await user.click(await screen.findByRole('button', { name: 'Keep editing' }))
+  expect(screen.getByRole('textbox', { name: /What happened/ })).toHaveValue('Half a note')
+})
+
+it('signs out to the sign-in screen', async () => {
+  backend()
+  const { user } = showApp('/contacts')
+  await chooseFromMenu(user, 'menuitem', 'Sign out')
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+})
+
+it('closes the user menu when the sign-in ends', async () => {
+  backend()
+  const { user } = showApp('/contacts')
+  await user.click(accountButton())
+  act(() => fakeAuth.end())
+  expect(screen.queryByRole('menu', { hidden: true })).not.toBeInTheDocument()
+})

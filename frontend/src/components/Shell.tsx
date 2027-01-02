@@ -6,7 +6,6 @@ import type { Meta } from '../api/types'
 import { LoadError } from './LoadError'
 import { Messages } from './messages'
 import { NAV_ITEM } from './navItem'
-import { ThemeToggle } from './ThemeToggle'
 import { TopBar } from './TopBar'
 
 const SECTIONS = [
@@ -58,7 +57,6 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
-        <ThemeToggle className="mt-auto" />
       </div>
       <div className="flex min-w-0 flex-col">
         <TopBar />

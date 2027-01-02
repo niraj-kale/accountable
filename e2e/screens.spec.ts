@@ -3,7 +3,19 @@ import type { Page } from '@playwright/test'
 import { join } from 'node:path'
 import { expect, root, test } from './app.ts'
 import { faintText } from './contrast.ts'
-import { column, dialog, openBoard, openRecord, openTable, panel, question, rows, type Stage } from './helpers.ts'
+import {
+  column,
+  dialog,
+  initials,
+  openBoard,
+  openRecord,
+  openTable,
+  panel,
+  question,
+  rows,
+  type Stage,
+  userMenu,
+} from './helpers.ts'
 
 const LISTS = ['/', '/organizations', '/contacts', '/deals', '/pipeline'] as const
 
@@ -64,6 +76,22 @@ async function checkSearch(page: Page, name: string): Promise<void> {
     await box.fill('zzz')
     await expect(page.getByText('Nothing matches "zzz".')).toBeVisible()
     await checkReadable(page)
+  }
+}
+
+/** The user menu, with the keyboard on one of its choices. */
+async function checkMenu(page: Page, name: string): Promise<void> {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
+    await initials(page).click()
+    await expect(userMenu(page)).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    // The menu fades in
+    await page.waitForTimeout(300)
+    await checkLoaded(page, name, false)
+    await page.keyboard.press('Escape')
   }
 }
 
@@ -150,6 +178,8 @@ test.describe('with the sample records', () => {
 
   test("the top bar's search list", ({ page }) => checkSearch(page, 'search'))
 
+  test('the user menu', ({ page }) => checkMenu(page, 'menu'))
+
   test('the three brand fonts are used', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Instrument Serif/)
@@ -200,6 +230,8 @@ test.describe('in dark mode', () => {
     test('each stage and status has its color from the spec on every screen', ({ page }) => checkColors(page, DARK))
 
     test("the top bar's search list", ({ page }) => checkSearch(page, 'search-dark'))
+
+    test('the user menu', ({ page }) => checkMenu(page, 'menu-dark'))
 
     test('a form with a mistake, a calendar and a pick list are easy to read', async ({ page }) => {
       await page.goto('/deals')

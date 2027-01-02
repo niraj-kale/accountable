@@ -26,6 +26,12 @@ export const JO: Person = {
   user_metadata: {},
 }
 
+/** One sign-in, in one browser. */
+interface SignIn {
+  person: Person
+  session: string
+}
+
 const PEOPLE = [SAM, JO]
 const HOUR = 3600
 
@@ -59,7 +65,8 @@ export class StandIn {
   private server?: Server
   private readonly keys = generateKeyPairSync('ec', { namedCurve: 'P-256' })
   private readonly keyId = randomUUID()
-  private readonly signIns = new Map<string, Person>()
+  /** By refresh token. */
+  private readonly signIns = new Map<string, SignIn>()
 
   get url(): string {
     return `http://127.0.0.1:${this.port}`
@@ -87,13 +94,14 @@ export class StandIn {
     await new Promise((done) => server.close(done))
   }
 
-  accessToken(person: Person, lifetime = HOUR): string {
+  accessToken(person: Person, lifetime = HOUR, session: string = randomUUID()): string {
     const claims = {
       sub: person.id,
       email: person.email,
       user_metadata: person.user_metadata,
       iss: `${this.url}/auth/v1`,
       aud: 'authenticated',
+      session_id: session,
       exp: now() + lifetime,
     }
     const signed = `${base64({ alg: 'ES256', typ: 'JWT', kid: this.keyId })}.${base64(claims)}`
@@ -102,11 +110,11 @@ export class StandIn {
   }
 
   /** A new sign-in, as Supabase replies with it and supabase-js stores it. */
-  signIn(person: Person) {
+  signIn(person: Person, session: string = randomUUID()) {
     const refreshToken = randomUUID()
-    this.signIns.set(refreshToken, person)
+    this.signIns.set(refreshToken, { person, session })
     return {
-      access_token: this.accessToken(person),
+      access_token: this.accessToken(person, HOUR, session),
       token_type: 'bearer',
       expires_in: HOUR,
       expires_at: now() + HOUR,
@@ -133,7 +141,7 @@ export class StandIn {
     if (pathname === '/auth/v1/token')
       return this.token(response, searchParams.get('grant_type'), await bodyOf(request))
     if (pathname === '/auth/v1/user') return this.signedInUser(request, response)
-    if (pathname === '/auth/v1/logout') return this.logout(request, response)
+    if (pathname === '/auth/v1/logout') return this.logout(request, response, searchParams.get('scope'))
     return refuse(response, 404, 'not_found', `The stand-in has no ${pathname}`)
   }
 
@@ -148,16 +156,20 @@ export class StandIn {
       return reply(response, 200, this.signIn(person))
     }
     const refreshToken = sent.refresh_token ?? ''
-    const person = this.signIns.get(refreshToken)
-    if (!person) return refuse(response, 400, 'refresh_token_not_found', 'Invalid Refresh Token')
+    const renewed = this.signIns.get(refreshToken)
+    if (!renewed) return refuse(response, 400, 'refresh_token_not_found', 'Invalid Refresh Token')
     this.signIns.delete(refreshToken)
-    return reply(response, 200, this.signIn(person))
+    return reply(response, 200, this.signIn(renewed.person, renewed.session))
+  }
+
+  /** What the request's access token says, if it has one. */
+  private claims(request: IncomingMessage): { sub: string; session_id: string } | undefined {
+    const claims = request.headers.authorization?.split('.')[1]
+    return claims ? JSON.parse(Buffer.from(claims, 'base64url').toString()) : undefined
   }
 
   private bearer(request: IncomingMessage): Person | undefined {
-    const claims = request.headers.authorization?.split('.')[1]
-    if (!claims) return undefined
-    const { sub } = JSON.parse(Buffer.from(claims, 'base64url').toString())
+    const sub = this.claims(request)?.sub
     return PEOPLE.find((person) => person.id === sub)
   }
 
@@ -167,9 +179,13 @@ export class StandIn {
     return reply(response, 200, this.user(person))
   }
 
-  private logout(request: IncomingMessage, response: ServerResponse): void {
-    const leaving = this.bearer(request)
-    for (const [token, person] of this.signIns) if (person === leaving) this.signIns.delete(token)
+  /** As Supabase does: 'local' ends this browser's sign-in only, and anything else ends all of them. */
+  private logout(request: IncomingMessage, response: ServerResponse, scope: string | null): void {
+    const leaving = this.claims(request)
+    for (const [token, { person, session }] of this.signIns) {
+      const ends = scope === 'local' ? session === leaving?.session_id : person.id === leaving?.sub
+      if (ends) this.signIns.delete(token)
+    }
     return reply(response, 204)
   }
 }

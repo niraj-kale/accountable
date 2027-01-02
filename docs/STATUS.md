@@ -8,13 +8,15 @@ What works:
 - **Organizations, contacts and deals:** add, search, sort, open, edit and delete, each with its own page showing what it's linked to
 - **Pipeline:** drag deals between and within columns, with undo after a deal is won or lost
 - **Activities:** log calls, notes, emails and follow-ups on contacts and deals, each with a timeline
-- **Dark mode:** a toggle at the bottom of the left column, remembered by the browser. Screenshots of both modes are in `docs/changes/dark-mode/`
+- **Dark mode:** Light, Dark or System, chosen in the user menu and remembered by the browser. Screenshots of both modes, from before the menu, are in `docs/changes/dark-mode/`
 
 ## Multi-user (in progress, `multi-user` branch)
 
-Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 (user menu and three-way theme) is not started, so there is no "Sign out" button yet.
+Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 is built: a user menu in the top bar with the name and email, the theme and "Sign out". The plan's Close step (ui-check, checks by hand, Render, review, `docs/IMPROVE.md`, merge) is left.
 
-Against Supabase, `npm run dev` and `npm start` have both signed in, and the sample data loaded. The other checks by hand below aren't confirmed. Nothing has run on Render, and no one has checked the look of the sign-in screen or the top bar. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
+Three frontend unit tests still take over a second, which `intent.md` rules out: one in `ActivityForm.test.tsx` and two in `secondPress.test.tsx`.
+
+Against Supabase, `npm run dev` and `npm start` have both signed in, and the sample data loaded. The other checks by hand below aren't confirmed. Nothing has run on Render, and no person has checked the look of the sign-in screen, the top bar or the user menu. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
 
 It's been tested on a Mac with Chrome, but not on Windows or Linux.
 
