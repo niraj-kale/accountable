@@ -59,8 +59,9 @@ function Pipeline({ loaded }: { loaded: Deal[] }) {
       </>
     )
   }
+  // The screen, less the top bar and the space above the page.
   return (
-    <div className="-mb-6.5 flex h-[calc(100vh-1.625rem)] min-h-140 flex-col pb-4">
+    <div className="-mb-6.5 flex h-[calc(100vh-5.125rem)] min-h-140 flex-col pb-4">
       <PageHeading title="Pipeline">
         <dl className="flex gap-8 text-right">
           <Figure name="Open pipeline" value={open.value} />

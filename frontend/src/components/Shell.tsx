@@ -7,6 +7,7 @@ import { LoadError } from './LoadError'
 import { Messages } from './messages'
 import { NAV_ITEM } from './navItem'
 import { ThemeToggle } from './ThemeToggle'
+import { TopBar } from './TopBar'
 
 const SECTIONS = [
   { to: '/', name: 'Dashboard', Icon: LayoutDashboard },
@@ -59,13 +60,16 @@ export function Shell() {
         </nav>
         <ThemeToggle className="mt-auto" />
       </div>
-      {meta.data ? (
-        <MetaContext value={meta.data}>
-          <Outlet />
-        </MetaContext>
-      ) : (
-        meta.isError && <LoadError error={meta.error} retry={() => void meta.refetch()} />
-      )}
+      <div className="flex min-w-0 flex-col">
+        <TopBar />
+        {meta.data ? (
+          <MetaContext value={meta.data}>
+            <Outlet />
+          </MetaContext>
+        ) : (
+          meta.isError && <LoadError error={meta.error} retry={() => void meta.refetch()} />
+        )}
+      </div>
       <Messages />
       <ScrollRestoration />
     </div>

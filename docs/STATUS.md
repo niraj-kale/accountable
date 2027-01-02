@@ -12,9 +12,9 @@ What works:
 
 ## Multi-user (in progress, `multi-user` branch)
 
-Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 (search in a top bar) and phase 3 (user menu and three-way theme) are not started, so there is no top bar and no "Sign out" button yet.
+Phase 1 of `docs/changes/multi-user/plan.md` is built: sign-in with Supabase Auth, Postgres or SQLite, who added and last changed each record, and `render.yaml`. Phase 2 is built: a top bar on every page with a search for organizations, contacts and deals. Phase 3 (user menu and three-way theme) is not started, so there is no "Sign out" button yet.
 
-Nothing has run against Supabase or Render, and no one has checked the look of the sign-in screen. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
+Against Supabase, `npm run dev` and `npm start` have both signed in, and the sample data loaded. The other checks by hand below aren't confirmed. Nothing has run on Render, and no one has checked the look of the sign-in screen or the top bar. ui-check has not run with its new instructions. The build warns that the main bundle is 1.25 MB.
 
 It's been tested on a Mac with Chrome, but not on Windows or Linux.
 
@@ -24,7 +24,7 @@ It's been tested on a Mac with Chrome, but not on Windows or Linux.
 2. Check that the project signs tokens with an asymmetric key (ES256). The backend does not accept the old shared secret.
 3. Write `.env` with `DATABASE_URL` (the **session pooler** string, special characters in the password percent-encoded), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
-### Checks by hand, before phase 2
+### Checks by hand
 
 - `npm run dev` on an empty project loads the sample data once.
 - Sign in. Add, edit, move, undo, mark done and delete one of each. Reload and restart.

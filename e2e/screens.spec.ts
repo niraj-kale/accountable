@@ -44,6 +44,29 @@ async function checkSignIn(page: Page, name: string): Promise<void> {
   await checkReadable(page)
 }
 
+/** The top bar's results, with a row highlighted, and then the line for finding nothing. */
+async function checkSearch(page: Page, name: string): Promise<void> {
+  const box = page.getByRole('combobox', { name: 'Search organizations, contacts and deals' })
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
+    await box.pressSequentially('an')
+    const list = page.getByRole('listbox')
+    for (const group of ['Organizations', 'Contacts', 'Deals']) {
+      await expect(list.getByRole('group', { name: group })).toBeVisible()
+    }
+    await expect(list.getByText(/^\d+ more$/).first()).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    // The list fades in
+    await page.waitForTimeout(300)
+    await checkLoaded(page, name, false)
+    await box.fill('zzz')
+    await expect(page.getByText('Nothing matches "zzz".')).toBeVisible()
+    await checkReadable(page)
+  }
+}
+
 const nameOf = (path: string) => (path === '/' ? 'dashboard' : path.slice(1).replace('/', '-'))
 
 // Organization 3 has linked Qualified and Lost deals.
@@ -125,6 +148,8 @@ test.describe('with the sample records', () => {
 
   test('each stage and status has its color from the spec on every screen', ({ page }) => checkColors(page, LIGHT))
 
+  test("the top bar's search list", ({ page }) => checkSearch(page, 'search'))
+
   test('the three brand fonts are used', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Instrument Serif/)
@@ -173,6 +198,8 @@ test.describe('in dark mode', () => {
     }
 
     test('each stage and status has its color from the spec on every screen', ({ page }) => checkColors(page, DARK))
+
+    test("the top bar's search list", ({ page }) => checkSearch(page, 'search-dark'))
 
     test('a form with a mistake, a calendar and a pick list are easy to read', async ({ page }) => {
       await page.goto('/deals')

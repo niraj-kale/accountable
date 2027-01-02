@@ -88,26 +88,29 @@ async function watchForDrop(page: Page, id: string): Promise<void> {
   }, id)
 }
 
-/** Times from the next key or click to the first frame where a table shows different rows. */
-async function watchRows(page: Page, event: 'input' | 'click'): Promise<() => Promise<number>> {
-  await page.evaluate((event) => {
-    const shown = () => document.querySelector('main tbody')?.textContent ?? ''
-    const before = shown()
-    const changed = new Promise<number>((done) => {
-      window.addEventListener(
-        event,
-        ({ timeStamp }) => {
-          const look = () => {
-            if (shown() !== before) done(performance.now() - timeStamp)
-            else requestAnimationFrame(look)
-          }
-          requestAnimationFrame(look)
-        },
-        { capture: true, once: true },
-      )
-    })
-    Object.assign(window, { changed })
-  }, event)
+/** Times from the next key or click to the first frame where what `selector` finds reads differently. */
+async function watchText(page: Page, event: 'input' | 'click', selector: string): Promise<() => Promise<number>> {
+  await page.evaluate(
+    ({ event, selector }) => {
+      const shown = () => [...document.querySelectorAll(selector)].map((element) => element.textContent).join()
+      const before = shown()
+      const changed = new Promise<number>((done) => {
+        window.addEventListener(
+          event,
+          ({ timeStamp }) => {
+            const look = () => {
+              if (shown() !== before) done(performance.now() - timeStamp)
+              else requestAnimationFrame(look)
+            }
+            requestAnimationFrame(look)
+          },
+          { capture: true, once: true },
+        )
+      })
+      Object.assign(window, { changed })
+    },
+    { event, selector },
+  )
   return () => page.evaluate(() => (window as unknown as { changed: Promise<number> }).changed)
 }
 
@@ -121,7 +124,7 @@ for (const [section, column, first, second] of [
     await openTable(page, section)
     const times: Record<string, number> = {}
     const time = async (what: string, event: 'input' | 'click', act: () => Promise<void>) => {
-      const took = await watchRows(page, event)
+      const took = await watchText(page, event, 'main tbody')
       await act()
       times[what] = await took()
       report(`${section}, ${what}`, times[what])
@@ -138,6 +141,23 @@ for (const [section, column, first, second] of [
     for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThanOrEqual(100 * allow)
   })
 }
+
+test("the top bar's search shows what it finds straight away", async ({ page }) => {
+  await page.goto('/invoices')
+  await page.getByRole('combobox', { name: 'Search organizations, contacts and deals' }).focus()
+  const times: Record<string, number> = {}
+  // Each letter changes which records come first
+  for (const [what, letter] of [
+    ['search', 'o'],
+    ['search for more', 'r'],
+  ] as const) {
+    const took = await watchText(page, 'input', '[role="listbox"] [role="option"]')
+    await page.keyboard.type(letter)
+    times[what] = await took()
+    report(`top bar, ${what}`, times[what])
+  }
+  for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThanOrEqual(100 * allow)
+})
 
 /** Times from a click to the first frame where something is on screen. */
 async function timeToShow(page: Page, click: () => Promise<void>, selector: string): Promise<number> {

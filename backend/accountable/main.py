@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import activities, contacts, dashboard, deals, organizations, rules, settings, store, timeline
+from . import activities, contacts, dashboard, deals, organizations, rules, search, settings, store, timeline
 from .auth import SignIn, signed_in
 from .db import Database
 from .errors import add_error_handlers
@@ -42,7 +42,7 @@ def create_app() -> FastAPI:
     def meta() -> Meta:
         return Meta(today=rules.today(), stages=rules.STAGES)
 
-    for part in (organizations, contacts, deals, activities, timeline, dashboard):
+    for part in (organizations, contacts, deals, activities, timeline, dashboard, search):
         api.include_router(part.router)
     app.include_router(api)
     # Last, because it answers every address that's left.

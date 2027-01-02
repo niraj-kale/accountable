@@ -36,6 +36,7 @@ def get_meta(client: TestClient, sent: str):
 
 def test_the_routes_are_found():
     assert ("GET", "/api/meta") in api_routes()
+    assert ("GET", "/api/search") in api_routes()
     assert ("POST", "/api/deals/{deal_id}/move") in api_routes()
 
 
